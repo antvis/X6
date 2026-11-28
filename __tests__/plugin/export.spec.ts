@@ -68,6 +68,49 @@ describe('plugin/export', () => {
     cleanup()
   })
 
+  it('keeps a page stylesheet fill in the exported SVG', async () => {
+    const { graph, cleanup } = createTestGraph({ async: false })
+    const style = document.createElement('style')
+    style.textContent = 'rect.export-fill { fill: rgb(0, 150, 0); }'
+    document.head.appendChild(style)
+
+    try {
+      graph.addNode({
+        id: 'styled-node',
+        shape: 'rect',
+        width: 80,
+        height: 40,
+        attrs: { body: { class: 'export-fill', fill: 'white' } },
+      })
+
+      const rect = graph.view.svg.querySelector('rect.export-fill')
+      if (!rect) throw new Error('The test node did not render')
+      const getComputedStyle = window.getComputedStyle.bind(window)
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+        // Firefox can apply the caller's stylesheet to nodes from a
+        // detached HTML document.
+        if (
+          !element.ownerDocument.defaultView &&
+          element.matches('.export-fill')
+        ) {
+          return getComputedStyle(rect)
+        }
+        return getComputedStyle(element)
+      })
+
+      const frameCount = document.querySelectorAll('iframe').length
+      const svg = await graph.toSVGAsync()
+      const exported = new DOMParser().parseFromString(svg, 'image/svg+xml')
+      expect(
+        exported.querySelector('rect.export-fill')?.getAttribute('style') ?? '',
+      ).toContain('fill: rgb(0, 150, 0)')
+      expect(document.querySelectorAll('iframe')).toHaveLength(frameCount)
+    } finally {
+      style.remove()
+      cleanup()
+    }
+  })
+
   it('toSVG preserveDimensions:Size 覆写尺寸', async () => {
     const { graph, cleanup } = createTestGraph()
     graph.use(new Export())
