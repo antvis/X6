@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime.9C0vUP4u.js";import{t}from"./client.DGXU7qBC.js";var{createRoot:n,hydrateRoot:r}=e(t(),1).default;export{n as createRoot,r as hydrateRoot};
