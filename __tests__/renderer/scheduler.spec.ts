@@ -434,6 +434,27 @@ describe('Scheduler', () => {
       expect(queueFlushSyncSpy).toHaveBeenCalled()
       expect(queueFlushSpy).not.toHaveBeenCalled()
     })
+
+    it('mounts nodes before edges when nodes are updated before mounting', () => {
+      const { graph, cleanup: cleanupGraph } = createTestGraph({ async: true })
+      const mounted: string[] = []
+      graph.on('view:mounted', ({ view }) => {
+        mounted.push(view.cell.isEdge() ? 'edge' : 'node')
+      })
+
+      graph.addNodes([
+        { id: 'a', shape: 'rect', x: 0, y: 0, width: 40, height: 40 },
+        { id: 'b', shape: 'rect', x: 100, y: 0, width: 40, height: 40 },
+      ])
+      graph.addEdge({ source: 'a', target: 'b' })
+      graph.getNodes().forEach((node) => {
+        node.attr('body/fill', '#eee')
+      })
+      graph.renderer['schedule']['queue'].flushJobsSync()
+
+      expect(mounted).toEqual(['node', 'node', 'edge'])
+      cleanupGraph()
+    })
   })
 
   describe('render priority', () => {

@@ -431,6 +431,33 @@ describe('JobQueue', () => {
       expect(jobQueue['queue'][0].priority).toBe(JOB_PRIORITY.RenderNode)
       expect(jobQueue['queue'][1].id).toBe('e')
     })
+
+    it('keeps the higher priority when a pending job is re-queued with a lower one', () => {
+      const renderCb = vi.fn()
+      const updateCb = vi.fn()
+      jobQueue.queueJob({
+        id: 'n',
+        priority: JOB_PRIORITY.RenderNode,
+        cb: renderCb,
+      })
+      jobQueue.queueJob({
+        id: 'e',
+        priority: JOB_PRIORITY.RenderEdge,
+        cb: vi.fn(),
+      })
+
+      jobQueue.queueJob({
+        id: 'n',
+        priority: JOB_PRIORITY.Update,
+        cb: updateCb,
+      })
+
+      expect(jobQueue['queue'].map((job) => job.id)).toEqual(['n', 'e'])
+      expect(jobQueue['queue'][0].priority).toBe(JOB_PRIORITY.RenderNode)
+      jobQueue.flushJobsSync()
+      expect(renderCb).not.toHaveBeenCalled()
+      expect(updateCb).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('flushJobs - idle deadline budget', () => {

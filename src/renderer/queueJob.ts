@@ -22,10 +22,11 @@ export class JobQueue {
     } else {
       const existing = this.pendingJobs.get(job.id)
       if (existing) {
-        // 仅更新已有任务的回调与优先级
+        // 更新已有任务的回调；优先级只升不降，避免尚未执行的挂载任务被后续更新任务降级
         existing.cb = job.cb
-        if (job.priority !== existing.priority) {
-          existing.priority = job.priority
+        const priority = Math.max(existing.priority, job.priority)
+        if (priority !== existing.priority) {
+          existing.priority = priority
           const idx = this.queue.indexOf(existing)
           if (idx >= 0) {
             this.queue.splice(idx, 1)
