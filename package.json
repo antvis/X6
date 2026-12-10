@@ -45,6 +45,7 @@
     "dom-align": "^1.12.4",
     "lodash-es": "^4.17.15",
     "mousetrap": "^1.6.5",
+    "tslib": "^2.8.1",
     "utility-types": "^3.10.0"
   },
   "devDependencies": {
@@ -69,7 +70,6 @@
     "rollup-plugin-visualizer": "^5.14.0",
     "sinon": "^21.0.0",
     "svgo": "^4.0.0",
-    "tslib": "^2.8.1",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
   },
