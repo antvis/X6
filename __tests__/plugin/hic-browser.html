@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><style>
+#graph { width: 600px; height: 360px }
+.card { width: 120px; height: 80px; background: rgb(20,150,80) }
+</style></head><body><div id="graph"></div>
+<script type="module">
+import { Graph, Export, Shape } from '../../src/index.ts'
+const graph = new Graph({ container: document.querySelector('#graph'), width: 600, height: 360 })
+graph.use(new Export())
+Shape.HTML.register({ shape: 'hic-test-card', width: 120, height: 80, html() {
+  const div = document.createElement('div'); div.className = 'card'
+  const canvas = document.createElement('canvas'); canvas.width = 60; canvas.height = 30
+  const ctx = canvas.getContext('2d'); ctx.fillStyle = 'rgb(230,20,30)'; ctx.fillRect(0, 0, 60, 30)
+  div.append(canvas); return div
+}}, true)
+graph.addNode({ id: 'a', x: 40, y: 60, width: 120, height: 80, label: 'SVG node' })
+graph.addNode({ id: 'b', shape: 'hic-test-card', x: 300, y: 60 })
+graph.addEdge({ source: 'a', target: 'b' })
+window.graph = graph
+</script></body></html>

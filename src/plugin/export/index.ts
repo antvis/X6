@@ -10,6 +10,7 @@ import {
 } from '../../common'
 import { Rectangle } from '../../geometry'
 import type { Graph, GraphPlugin } from '../../graph'
+import { renderHtmlInCanvas, snapshotCanvases } from './html-in-canvas'
 import type {
   ExportEventArgs,
   ExportToDataURLOptions,
@@ -50,20 +51,29 @@ export class Export extends Basecoat<ExportEventArgs> implements GraphPlugin {
   }
 
   toSVG(callback: ExportToSVGCallback, options: ExportToSVGOptions = {}) {
+    this.toSVGWithSnapshot(callback, options)
+  }
+
+  private toSVGWithSnapshot(
+    callback: ExportToSVGCallback,
+    options: ExportToSVGOptions = {},
+    onClone?: (source: SVGSVGElement) => void,
+  ) {
     this.notify('before:export', options)
 
     // Keep pace with the doc: default values should apply only when
     // the option keys are not present on the target object.
     // If a key exists (even with `undefined`), we respect that and do not override.
-    if (!Object.hasOwn(options, 'copyStyles')) {
+    if (!Object.prototype.hasOwnProperty.call(options, 'copyStyles')) {
       options.copyStyles = true
     }
-    if (!Object.hasOwn(options, 'serializeImages')) {
+    if (!Object.prototype.hasOwnProperty.call(options, 'serializeImages')) {
       options.serializeImages = true
     }
 
     const rawSVG = this.view.svg
     const vSVG = Vector.create(rawSVG).clone()
+    onClone?.(rawSVG)
     let clonedSVG = vSVG.node as SVGSVGElement
     const vStage = vSVG.findOne(
       `.${this.view.prefixClassName('graph-svg-stage')}`,
@@ -274,19 +284,56 @@ export class Export extends Basecoat<ExportEventArgs> implements GraphPlugin {
       }
     }
 
-    this.toSVG(
-      (dataUri) => {
+    // A custom hook can replace/reorder canvases, making source-to-clone
+    // bitmap correspondence ambiguous. Preserve its legacy behavior instead.
+    const useHtmlInCanvas = options.htmlInCanvas && !options.beforeSerialize
+    let htmlSnapshot: SVGSVGElement | undefined
+    let canvasSnapshot: HTMLImageElement[] | undefined
+    const onSVG = (dataUri: string) => {
+      const fallback = () => {
         img.src = `data:image/svg+xml,${encodeURIComponent(dataUri)}`
+      }
+      if (options.htmlInCanvas && htmlSnapshot && canvasSnapshot) {
+        renderHtmlInCanvas(canvasSnapshot, htmlSnapshot, size, options).then(
+          (url) => {
+            try {
+              callback(url)
+            } catch {
+              // Match the legacy image path, which swallows callback errors.
+            }
+          },
+          fallback,
+        )
+      } else {
+        fallback()
+      }
+    }
+    const svgOptions = {
+      ...options,
+      ...(useHtmlInCanvas
+        ? {
+            beforeSerialize: (svg: SVGSVGElement) => {
+              htmlSnapshot = svg.cloneNode(true) as SVGSVGElement
+            },
+          }
+        : {}),
+      viewBox,
+      serializeImages: true,
+      preserveDimensions: {
+        ...size,
       },
-      {
-        ...options,
-        viewBox,
-        serializeImages: true,
-        preserveDimensions: {
-          ...size,
-        },
-      },
-    )
+    }
+    if (useHtmlInCanvas) {
+      this.toSVGWithSnapshot(onSVG, svgOptions, (source) => {
+        try {
+          canvasSnapshot = snapshotCanvases(source)
+        } catch {
+          // Unreadable canvases use the existing SVG fallback.
+        }
+      })
+    } else {
+      this.toSVG(onSVG, svgOptions)
+    }
   }
 
   toPNG(callback: ExportToSVGCallback, options: ExportToImageOptions = {}) {

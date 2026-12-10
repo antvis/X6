@@ -60,6 +60,12 @@ exportPNG(fileName?: string, options?: ExportToImageOptions): void
 | padding            | `NumberExt.SideOptions` | -             |          | Padding for the image.                                                                     |
 | quality            | `number`                | -             |          | Image quality (0–1). If out of range, the default value `0.92` is used.                  |
 
+#### Experimental HTML-in-Canvas rasterization
+
+PNG/JPEG exports can opt in with `graph.toPNGAsync({ htmlInCanvas: true })` (also supported by the callback and download APIs). The default remains the existing SVG-image renderer. This experimental browser API is not widely available. When capability detection, bitmap conversion, drawing or the 5-second paint/decode timeout fails, export falls back to the existing SVG path; that path may still omit HTML or canvas content and retains its existing failure behavior. The timeout covers the experimental rasterization only, not SVG image serialization or the fallback.
+
+Nested canvases are snapshotted to PNG images; tainted canvases cannot be snapshotted. A custom `beforeSerialize` forces the legacy renderer to preserve the hook's semantics. The SVG clone still uses the existing `viewBox`, dimensions, padding, ratio, background, `copyStyles`, `stylesheet` and forced `serializeImages` preparation; however live-document CSS may affect HIC when `copyStyles` is false, and parity for these options has not been established generally. Cross-origin content can be silently omitted without an exception; capability checks cannot detect all incomplete renders. This is not a general screenshot API: fonts, WebGL, video, animations, transforms, clipping, offscreen content and concurrent graph changes can also produce incomplete or different output. The option does not affect SVG export. Validate output in your browser and application before relying on it.
+
 ### graph.exportJPEG(...)
 
 ```ts
