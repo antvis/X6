@@ -557,11 +557,26 @@ export class SelectionImpl extends View<SelectionImplEventArgs> {
     return area || null
   }
 
+  protected getMovableSelectedNodes() {
+    const { interacting } = this.graph.options
+    return this.collection.toArray().filter((cell): cell is Node => {
+      if (!cell.isNode()) {
+        return false
+      }
+      const view = this.graph.findViewByCell(cell)
+      if (view) {
+        return view.can('nodeMovable')
+      }
+      return (
+        interacting !== false &&
+        (typeof interacting !== 'object' || interacting.nodeMovable !== false)
+      )
+    })
+  }
+
   // 根据当前选择的节点构建拖拽缓存
   protected prepareTranslatingCache() {
-    const selectedNodes = this.collection
-      .toArray()
-      .filter((cell): cell is Node => cell.isNode())
+    const selectedNodes = this.getMovableSelectedNodes()
     const nodeIdSet = new Set(selectedNodes.map((n) => n.id))
     const selectedEdges = this.collection
       .toArray()
@@ -853,8 +868,10 @@ export class SelectionImpl extends View<SelectionImplEventArgs> {
       map[exclude.id] = true
     }
 
-    this.collection.toArray().forEach((cell) => {
-      cell.getDescendants({ deep: true }).forEach((child) => {
+    const movableNodes =
+      this.translatingCache?.selectedNodes ?? this.getMovableSelectedNodes()
+    movableNodes.forEach((node) => {
+      node.getDescendants({ deep: true }).forEach((child) => {
         map[child.id] = true
       })
     })
@@ -876,11 +893,7 @@ export class SelectionImpl extends View<SelectionImplEventArgs> {
     }
 
     // 移动选中的节点，避免重复和嵌套
-    const cachedSelectedNodes = this.translatingCache?.selectedNodes
-    const selectedNodes = (
-      cachedSelectedNodes ??
-      (this.collection.toArray().filter((cell) => cell.isNode()) as Node[])
-    ).filter((node) => !map[node.id])
+    const selectedNodes = movableNodes.filter((node) => !map[node.id])
     selectedNodes.forEach((node) => {
       node.translate(dx, dy, options)
     })
@@ -1110,11 +1123,15 @@ export class SelectionImpl extends View<SelectionImplEventArgs> {
       return 'translate'
     }
 
-    const hasVisibleEdgeSelectionBox = this.collection
-      .toArray()
-      .some((cell) => cell.isEdge() && this.canShowSelectionBox(cell))
+    const movableNodeIds = this.translatingCache?.nodeIdSet
+    const needsGeometryPreview = this.collection.toArray().some((cell) => {
+      return (
+        this.canShowSelectionBox(cell) &&
+        (cell.isEdge() || (movableNodeIds && !movableNodeIds.has(cell.id)))
+      )
+    })
 
-    return hasVisibleEdgeSelectionBox ? 'geometry' : 'translate'
+    return needsGeometryPreview ? 'geometry' : 'translate'
   }
 
   protected applyDraggingPreview(offset: { dx: number; dy: number }) {
