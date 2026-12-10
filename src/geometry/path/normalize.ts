@@ -464,8 +464,14 @@ function normalize(path: string) {
     fixArc(pathArray, i) // fixArc adds also the right amount of 'A's to pcoms
 
     const seg = pathArray[i]
-    const seglen = seg.length
+    if (seg[0] === 'Z') {
+      // A closepath has no coordinates and returns to the last moveto.
+      attrs.x = attrs.X
+      attrs.y = attrs.Y
+      continue
+    }
 
+    const seglen = seg.length
     attrs.x = seg[seglen - 2]
     attrs.y = seg[seglen - 1]
 
