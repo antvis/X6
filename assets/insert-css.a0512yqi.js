@@ -1,0 +1,1 @@
+import{t as e}from"./insert-css.BqXp-USD.js";export default e();
