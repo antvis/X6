@@ -232,23 +232,23 @@ export function parseTransformString(transform: string) {
     translation: {
       tx:
         translation && translation[0]
-          ? parseInt(translation[0] as string, 10)
+          ? parseFloat(translation[0] as string)
           : 0,
       ty:
         translation && translation[1]
-          ? parseInt(translation[1] as string, 10)
+          ? parseFloat(translation[1] as string)
           : 0,
     } as Translation,
 
     rotation: {
-      angle: rotation && rotation[0] ? parseInt(rotation[0] as string, 10) : 0,
+      angle: rotation && rotation[0] ? parseFloat(rotation[0] as string) : 0,
       cx:
         rotation && rotation[1]
-          ? parseInt(rotation[1] as string, 10)
+          ? parseFloat(rotation[1] as string)
           : undefined,
       cy:
         rotation && rotation[2]
-          ? parseInt(rotation[2] as string, 10)
+          ? parseFloat(rotation[2] as string)
           : undefined,
     } as Rotation,
 
