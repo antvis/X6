@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dom, type Graph, NodeView, Snapline, Transform } from '../../src'
 import { createTestGraph } from '../utils/graph-helpers'
 import { sleep } from '../utils/sleep'
@@ -19,6 +19,25 @@ describe('plugin/snapline', () => {
 
   afterEach(() => {
     cleanup()
+  })
+
+  it('lets native document listeners receive mouseup after a canvas click', () => {
+    graph.use(new Snapline({ enabled: true }))
+    const onRelease = vi.fn()
+    const onClick = vi.fn()
+    graph.on('blank:click', onClick)
+    document.addEventListener('mouseup', onRelease)
+    try {
+      const target = graph.view.svg
+      target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      const release = new MouseEvent('mouseup', { bubbles: true })
+      target.dispatchEvent(release)
+      expect(onRelease).toHaveBeenCalledTimes(1)
+      expect(onRelease).toHaveBeenCalledWith(release)
+      expect(onClick).toHaveBeenCalledTimes(1)
+    } finally {
+      document.removeEventListener('mouseup', onRelease)
+    }
   })
 
   interface CreateOptions {

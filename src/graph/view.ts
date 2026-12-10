@@ -436,7 +436,10 @@ export class GraphView extends View {
       this.onClick(ev)
     }
 
-    e.stopImmediatePropagation()
+    // Finish this X6 drag handler alone while letting other native document
+    // listeners observe the release.
+    e.isImmediatePropagationStopped = () => true
+    e.stopPropagation()
 
     this.delegateEvents()
   }

@@ -196,7 +196,7 @@ describe('GraphView', () => {
       clientX: 5,
       clientY: 6,
       data: {},
-      stopImmediatePropagation: vi.fn(),
+      stopPropagation: vi.fn(),
       isPropagationStopped: () => true,
     }
     view.setEventData(evt, { currentView: null })
