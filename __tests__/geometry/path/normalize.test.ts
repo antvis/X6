@@ -67,6 +67,19 @@ describe('Path', () => {
       })
     })
 
+    it.each([
+      [
+        'M 0 0 C 1 2 0 0 10 12 S 15 16 20 22',
+        'M 0 0 C 1 2 0 0 10 12 C 20 24 15 16 20 22',
+      ],
+      [
+        'M 0 0 S 3 0 10 12 s 5 4 10 10',
+        'M 0 0 C 0 0 3 0 10 12 C 17 24 15 16 20 22',
+      ],
+    ])('should reflect zero-valued control points in %s', (path, expected) => {
+      expect(normalizePathData(path)).toBe(expected)
+    })
+
     it('should keep every curve of an arc larger than 120 degrees', () => {
       // a half circle from (0, 0) to (20, 0) is split into two curves
       expect(normalizePathData('M 0 0 A 10 10 0 0 1 20 0')).toEqual(

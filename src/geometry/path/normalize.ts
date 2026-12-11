@@ -475,8 +475,9 @@ function normalize(path: string) {
     attrs.x = seg[seglen - 2]
     attrs.y = seg[seglen - 1]
 
-    attrs.bx = parseFloat(seg[seglen - 4]) || attrs.x
-    attrs.by = parseFloat(seg[seglen - 3]) || attrs.y
+    // A cubic control point can be on either axis, so zero is not a fallback.
+    attrs.bx = seg[0] === 'C' ? seg[3] : attrs.x
+    attrs.by = seg[0] === 'C' ? seg[4] : attrs.y
   }
 
   // make sure normalized path data string starts with an M segment
