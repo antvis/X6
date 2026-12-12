@@ -16,6 +16,8 @@ const config = defineConfig({
     },
     locales: ['zh', 'en'],
     defaultLocale: 'zh',
+    favicon:
+      'https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*7svFR6wkPMoAAAAAAAAAAAAADmJ7AQ/original',
     logo: 'https://mdn.alipayobjects.com/huamei_qa8qxu/afts/img/A*A-lcQbVTpjwAAAAAAAAAAAAADmJ7AQ/original',
   },
   content: {
@@ -96,7 +98,7 @@ const config = defineConfig({
   versions: {
     '3.x': 'https://x6.antv.antgroup.com',
     '2.x': 'https://x6-v2.antv.vision',
-    '1.x': 'https://x6.antv.vision',
+    '1.x': 'https://x6-v1.antv.vision',
   },
   llms: {
     locales: ['zh', 'en'],
