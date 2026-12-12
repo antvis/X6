@@ -57,6 +57,21 @@ describe('Dom', () => {
         expect(parsed.translation).toEqual({ tx: 9, ty: 0 })
       })
 
+      it('should keep fractional translate and rotate values', () => {
+        const parsed = Dom.parseTransformString(
+          'translate(10.5, 20.25) rotate(45.5, 1.5, 2.5)',
+        )
+
+        expect(parsed.translation).toEqual({ tx: 10.5, ty: 20.25 })
+        expect(parsed.rotation).toEqual({ angle: 45.5, cx: 1.5, cy: 2.5 })
+      })
+
+      it('should keep fractional translation of a matrix', () => {
+        const parsed = Dom.parseTransformString('matrix(1,0,0,1,30.5,0.25)')
+
+        expect(parsed.translation).toEqual({ tx: 30.5, ty: 0.25 })
+      })
+
       it('should parse martix', () => {
         const parsed = Dom.parseTransformString('matrix(1,0,0,1,30,30)')
 
