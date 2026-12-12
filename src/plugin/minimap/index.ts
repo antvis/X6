@@ -44,6 +44,7 @@ export class MiniMap extends View implements GraphPlugin {
   // Marks whether targetGraph is being transformed or scaled
   // If yes we update updateViewport only
   private targetGraphTransforming: boolean
+  private pendingPositionFit = false
 
   protected get scroller() {
     return this.graph.getPlugin<any>('scroller')
@@ -136,6 +137,12 @@ export class MiniMap extends View implements GraphPlugin {
       this.sourceGraph.on('translate', this.onTransform, this)
       this.sourceGraph.on('scale', this.onTransform, this)
       this.sourceGraph.on('model:updated', this.onModelUpdated, this)
+      this.sourceGraph.on(
+        'node:change:position',
+        this.onNodePositionChanged,
+        this,
+      )
+      this.sourceGraph.on('batch:stop', this.fitMovedNodes, this)
     }
     this.sourceGraph.on('resize', this.updatePaper, this)
     this.delegateEvents({
@@ -153,6 +160,12 @@ export class MiniMap extends View implements GraphPlugin {
       this.sourceGraph.off('translate', this.onTransform, this)
       this.sourceGraph.off('scale', this.onTransform, this)
       this.sourceGraph.off('model:updated', this.onModelUpdated, this)
+      this.sourceGraph.off(
+        'node:change:position',
+        this.onNodePositionChanged,
+        this,
+      )
+      this.sourceGraph.off('batch:stop', this.fitMovedNodes, this)
     }
     this.sourceGraph.off('resize', this.updatePaper, this)
     this.undelegateEvents()
@@ -169,8 +182,22 @@ export class MiniMap extends View implements GraphPlugin {
     }
   }
 
+  private onNodePositionChanged() {
+    this.pendingPositionFit = true
+    this.fitMovedNodes()
+  }
+
+  private fitMovedNodes() {
+    // A drag can contain many nested translations. Refit once on mouseup.
+    if (this.pendingPositionFit && !this.sourceGraph.model.hasActiveBatch()) {
+      this.pendingPositionFit = false
+      this.onModelUpdated()
+    }
+  }
+
   protected onModelUpdated() {
     this.targetGraph.zoomToFit()
+    this.updateViewport()
   }
 
   protected updatePaper(width: number, height: number): this
