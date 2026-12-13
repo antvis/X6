@@ -603,6 +603,187 @@ describe('NodeView', () => {
         200,
       )
     })
+
+    const withPortGraph = (
+      options: Parameters<typeof createTestGraph>[0],
+      magnet: boolean | 'passive',
+      run: (ctx: {
+        graph: typeof graph
+        portNode: any
+        portNodeView: NodeView
+        portElem: Element
+      }) => void,
+    ) => {
+      const testSetup = createTestGraph({ async: false, ...options })
+      try {
+        const portNode = testSetup.graph.addNode({
+          x: 200,
+          y: 100,
+          width: 80,
+          height: 40,
+          ports: {
+            groups: {
+              out: {
+                position: 'right',
+                attrs: {
+                  circle: {
+                    r: 6,
+                    magnet,
+                  },
+                },
+              },
+            },
+            items: [{ id: 'port-1', group: 'out' }],
+          },
+        })
+        const portNodeView = portNode.findView(testSetup.graph) as NodeView
+        const portElem = portNodeView.findPortElem('port-1') as Element
+        expect(portElem).not.toBeNull()
+        run({ graph: testSetup.graph, portNode, portNodeView, portElem })
+      } finally {
+        testSetup.cleanup()
+      }
+    }
+
+    const dispatchMouseDown = (elem: Element, x = 280, y = 120) => {
+      elem.dispatchEvent(
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: x,
+          clientY: y,
+        }),
+      )
+    }
+
+    it('should trigger node:port:mousedown once when clicking a connectable port magnet', () => {
+      withPortGraph(
+        {},
+        true,
+        ({ graph: g, portNode, portNodeView, portElem }) => {
+          const events: string[] = []
+          const onPortMouseDown = vi.fn(() => {
+            events.push('node:port:mousedown')
+          })
+          g.on('node:port:mousedown', onPortMouseDown)
+          g.on('edge:added', () => {
+            events.push('edge:added')
+          })
+
+          dispatchMouseDown(portElem)
+
+          expect(onPortMouseDown).toHaveBeenCalledTimes(1)
+          expect(onPortMouseDown).toHaveBeenCalledWith(
+            expect.objectContaining({
+              e: expect.any(Object),
+              x: expect.any(Number),
+              y: expect.any(Number),
+              port: 'port-1',
+              node: portNode,
+              cell: portNode,
+              view: portNodeView,
+            }),
+          )
+          expect(events).toEqual(['node:port:mousedown', 'edge:added'])
+        },
+      )
+    })
+
+    it('should trigger node:port:mousedown once when validateMagnet returns false', () => {
+      withPortGraph(
+        { connecting: { allowBlank: false, validateMagnet: () => false } },
+        true,
+        ({ graph: g, portNode, portElem }) => {
+          const onPortMouseDown = vi.fn()
+          g.on('node:port:mousedown', onPortMouseDown)
+
+          dispatchMouseDown(portElem)
+
+          expect(onPortMouseDown).toHaveBeenCalledTimes(1)
+          expect(onPortMouseDown).toHaveBeenCalledWith(
+            expect.objectContaining({ port: 'port-1', node: portNode }),
+          )
+        },
+      )
+    })
+
+    it('should trigger node:port:mousedown once for a passive port magnet', () => {
+      withPortGraph({}, 'passive', ({ graph: g, portNode, portElem }) => {
+        const onPortMouseDown = vi.fn()
+        g.on('node:port:mousedown', onPortMouseDown)
+
+        dispatchMouseDown(portElem)
+
+        expect(onPortMouseDown).toHaveBeenCalledTimes(1)
+        expect(onPortMouseDown).toHaveBeenCalledWith(
+          expect.objectContaining({ port: 'port-1', node: portNode }),
+        )
+        expect(g.getEdges()).toHaveLength(0)
+      })
+    })
+
+    it('should trigger node:port:mousedown once when magnetConnectable is disabled', () => {
+      withPortGraph(
+        { interacting: { magnetConnectable: false } },
+        true,
+        ({ graph: g, portNode, portElem }) => {
+          const onPortMouseDown = vi.fn()
+          g.on('node:port:mousedown', onPortMouseDown)
+
+          dispatchMouseDown(portElem)
+
+          expect(onPortMouseDown).toHaveBeenCalledTimes(1)
+          expect(onPortMouseDown).toHaveBeenCalledWith(
+            expect.objectContaining({ port: 'port-1', node: portNode }),
+          )
+        },
+      )
+    })
+
+    it('should trigger node:port:mousedown when magnetThreshold delays edge creation', () => {
+      withPortGraph(
+        { magnetThreshold: 'onleave' },
+        true,
+        ({ graph: g, portNode, portElem }) => {
+          const onPortMouseDown = vi.fn()
+          g.on('node:port:mousedown', onPortMouseDown)
+
+          dispatchMouseDown(portElem)
+
+          expect(onPortMouseDown).toHaveBeenCalledTimes(1)
+          expect(onPortMouseDown).toHaveBeenCalledWith(
+            expect.objectContaining({ port: 'port-1', node: portNode }),
+          )
+          expect(g.getEdges()).toHaveLength(0)
+        },
+      )
+    })
+
+    it('should not trigger node:port:mousedown for a non-port magnet element', () => {
+      const testSetup = createTestGraph({ async: false })
+      try {
+        const magnetNode = testSetup.graph.addNode({
+          x: 200,
+          y: 100,
+          width: 80,
+          height: 40,
+          attrs: { body: { magnet: true } },
+        })
+        const magnetNodeView = magnetNode.findView(testSetup.graph) as NodeView
+        const bodyElem = magnetNodeView.findOne('rect') as Element
+        expect(bodyElem).not.toBeNull()
+
+        const onPortMouseDown = vi.fn()
+        testSetup.graph.on('node:port:mousedown', onPortMouseDown)
+
+        dispatchMouseDown(bodyElem, 220, 120)
+
+        expect(onPortMouseDown).not.toHaveBeenCalled()
+      } finally {
+        testSetup.cleanup()
+      }
+    })
   })
 
   describe('embedding methods', () => {
