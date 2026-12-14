@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Markup } from '../../../src/view/markup'
 import { NodeView, NodeViewToStringTag } from '../../../src/view/node'
 import { createTestGraph } from '../../utils/graph-helpers'
 
@@ -167,6 +168,25 @@ describe('NodeView', () => {
       expect(nodeView.handleAction).toHaveBeenCalled()
       expect(typeof result).toBe('number')
     })
+  })
+
+  it('should preserve in-progress HTML edits when resizing a node', () => {
+    const html = '<span contenteditable="true">initial</span>'
+    node.setMarkup([Markup.getForeignObjectMarkup()], { async: false })
+    node.attr('foContent/html', html, { async: false })
+    const content = nodeView.findOne('foContent')
+    const editor = content.querySelector('span')
+    editor.focus()
+    editor.textContent = 'draft'
+
+    node.setSize(120, 60)
+
+    expect(document.activeElement).toBe(editor)
+    expect(content.textContent).toBe('draft')
+
+    node.replaceAttrs({}, { async: false })
+    node.attr('foContent/html', html, { async: false })
+    expect(content.textContent).toBe('initial')
   })
 
   describe('update', () => {
