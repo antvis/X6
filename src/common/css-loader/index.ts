@@ -1,3 +1,4 @@
+import { Config } from '../../config'
 import { isApplyingHMR } from '../platform'
 
 interface CssModule {
@@ -9,6 +10,11 @@ interface CssModule {
 const cssModules: CssModule[] = []
 
 export function ensure(name: string, content: string) {
+  // Plugins call this directly, so the switch is honoured here and not only by the graph's own sheet.
+  if (!Config.autoInsertCSS) {
+    return
+  }
+
   const cssModule = cssModules.find((m) => m.name === name)
   if (cssModule) {
     cssModule.loadTimes += 1
