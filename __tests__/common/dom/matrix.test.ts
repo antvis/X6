@@ -57,6 +57,20 @@ describe('Dom', () => {
         expect(parsed.translation).toEqual({ tx: 9, ty: 0 })
       })
 
+      it('should parse padded SVG transforms and tab separators', () => {
+        const value =
+          'translate( 10\t20 ) rotate( 45.5, 1.5, 2.5 ) scale( 2.5, 3.5 )'
+        const parsed = Dom.parseTransformString(value)
+        expect(parsed.translation).toEqual({ tx: 10, ty: 20 })
+        expect(parsed.rotation).toEqual({ angle: 45.5, cx: 1.5, cy: 2.5 })
+        expect(parsed.scale).toEqual({ sx: 2.5, sy: 3.5 })
+      })
+
+      it('should convert a padded SVG translation into a matrix', () => {
+        const matrix = Dom.transformStringToMatrix('translate( 10\t20 )')
+        expect([matrix.e, matrix.f]).toEqual([10, 20])
+      })
+
       it('should keep fractional translate and rotate values', () => {
         const parsed = Dom.parseTransformString(
           'translate(10.5, 20.25) rotate(45.5, 1.5, 2.5)',

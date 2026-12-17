@@ -2,7 +2,7 @@ import type { PointLike } from '../../types'
 import { createSvgElement } from './elem'
 
 const transformRegex = /(\w+)\(([^,)]+),?([^)]+)?\)/gi
-const transformSeparatorRegex = /[ ,]+/
+const transformSeparatorRegex = /[\s,]+/
 const transformationListRegex = /^(\w+)\((.*)\)/
 
 export interface MatrixLike {
@@ -117,7 +117,7 @@ export function transformStringToMatrix(transform?: string | null) {
       let ty
       let angle
       let ctm = createSVGMatrix()
-      const args = transformationMatch[2].split(transformSeparatorRegex)
+      const args = transformationMatch[2].trim().split(transformSeparatorRegex)
       switch (transformationMatch[1].toLowerCase()) {
         case 'scale':
           sx = parseFloat(args[0])
@@ -212,15 +212,15 @@ export function parseTransformString(transform: string) {
     } else {
       const translateMatch = transform.match(/translate\((.*?)\)/)
       if (translateMatch) {
-        translation = translateMatch[1].split(separator)
+        translation = translateMatch[1].trim().split(separator)
       }
       const rotateMatch = transform.match(/rotate\((.*?)\)/)
       if (rotateMatch) {
-        rotation = rotateMatch[1].split(separator)
+        rotation = rotateMatch[1].trim().split(separator)
       }
       const scaleMatch = transform.match(/scale\((.*?)\)/)
       if (scaleMatch) {
-        scale = scaleMatch[1].split(separator)
+        scale = scaleMatch[1].trim().split(separator)
       }
     }
   }
