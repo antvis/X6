@@ -86,7 +86,9 @@ class Arrowhead extends ToolItem<EdgeView, Options> {
         toolId: this.cid,
       })
 
-      const coords = this.graph.snapToGrid(evt.clientX, evt.clientY)
+      // A touchstart carries its point in changedTouches, not in clientX/clientY.
+      const e = this.normalizeEvent(evt)
+      const coords = this.graph.snapToGrid(e.clientX, e.clientY)
       const data = edgeView.prepareArrowheadDragging(this.type, {
         x: coords.x,
         y: coords.y,
