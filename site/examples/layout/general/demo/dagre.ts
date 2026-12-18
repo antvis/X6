@@ -1,10 +1,6 @@
 import { DagreLayout } from '@antv/layout'
 import { Graph } from '@antv/x6'
 
-// This example uses the synchronous layout(data) API from @antv/layout@^0.3.12.
-// In 1.x, use `await dagreLayout.execute(layoutGraph)` with a Graph from
-// @antv/graphlib. The result stores node centers in node.data.x and node.data.y.
-
 const edgePairs: [string, string][] = [
   ['1', '2'],
   ['2', '3'],
