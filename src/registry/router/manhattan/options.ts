@@ -20,8 +20,10 @@ export interface ResolvedOptions {
   step: number
 
   /**
-   * The number of route finding loops that cause the router to abort returns
-   * fallback route instead.
+   * Maximum search iterations per route segment. An explicit value is a
+   * hard limit. If omitted, the default Manhattan search can retry nearly
+   * aligned ports once with up to a quarter of the default budget
+   * (2,000 initial iterations plus up to 500 more per segment).
    */
   maxLoopCount: number
 

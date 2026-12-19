@@ -9,7 +9,15 @@ export const manhattan: RouterDefinition<Partial<ManhattanRouterOptions>> =
       router,
       this,
       vertices,
-      { ...defaults, ...options },
+      {
+        ...defaults,
+        ...options,
+        retryGrid:
+          options?.maxLoopCount == null &&
+          !options?.directions &&
+          !options?.fallbackRoute &&
+          !options?.fallbackRouter,
+      },
       edgeView,
     )
   }

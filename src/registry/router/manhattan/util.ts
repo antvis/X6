@@ -102,18 +102,37 @@ export function getGridOffsets(grid: Grid, options: ResolvedOptions) {
 }
 
 export interface Grid {
+  extraX?: number
+  extraY?: number
   source: Point
   x: number
   y: number
 }
 
 // get grid size in x and y dimensions, adapted to source and target positions
-export function getGrid(step: number, source: Point, target: Point): Grid {
-  return {
+export function getGrid(
+  step: number,
+  source: Point,
+  target: Point,
+  coarse = false,
+): Grid {
+  const grid: Grid = {
     source: source.clone(),
     x: getGridDimension(target.x - source.x, step),
     y: getGridDimension(target.y - source.y, step),
   }
+
+  // Keep a short interval between nearly aligned anchors without shrinking
+  // every step of the search grid to the distance between them.
+  if (coarse && grid.x < step / 2) {
+    grid.x = step
+    grid.extraX = target.x
+  }
+  if (coarse && grid.y < step / 2) {
+    grid.y = step
+    grid.extraY = target.y
+  }
+  return grid
 }
 
 function getGridDimension(diff: number, step: number) {
@@ -138,20 +157,41 @@ function getGridDimension(diff: number, step: number) {
   return step + correction
 }
 
-function snapGrid(point: Point, grid: Grid) {
-  const source = grid.source
-  const x = snapToGrid(point.x - source.x, grid.x) + source.x
-  const y = snapToGrid(point.y - source.y, grid.y) + source.y
-
-  return new Point(x, y)
+function snapAxis(
+  value: number,
+  step: number,
+  origin: number,
+  extra?: number,
+  previous?: number,
+) {
+  if (extra != null) {
+    // A move across the short interval must land on its opposite end.
+    if (previous === origin && (value - origin) * (extra - origin) > 0) {
+      return extra
+    }
+    if (previous === extra && (value - extra) * (origin - extra) > 0) {
+      return origin
+    }
+    if (Math.abs(value - extra) < Math.abs(value - origin)) {
+      origin = extra
+    }
+  }
+  return snapToGrid(value - origin, step) + origin
 }
 
 export function round(point: Point, precision: number) {
   return point.round(precision)
 }
 
-export function align(point: Point, grid: Grid, precision: number) {
-  return round(snapGrid(point.clone(), grid), precision)
+export function align(
+  point: Point,
+  grid: Grid,
+  precision: number,
+  previous?: Point,
+) {
+  const x = snapAxis(point.x, grid.x, grid.source.x, grid.extraX, previous?.x)
+  const y = snapAxis(point.y, grid.y, grid.source.y, grid.extraY, previous?.y)
+  return round(new Point(x, y), precision)
 }
 
 export function getKey(point: Point) {

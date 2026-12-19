@@ -20,6 +20,7 @@ function findRoute(
   to: Point | Rectangle,
   map: ObstacleMap,
   options: ResolvedOptions,
+  retry?: 'allowed' | 'coarse',
 ) {
   const precision = options.precision
 
@@ -45,7 +46,12 @@ function findRoute(
   }
 
   // Get grid for this route.
-  const grid = util.getGrid(options.step, sourceEndpoint, targetEndpoint)
+  const grid = util.getGrid(
+    options.step,
+    sourceEndpoint,
+    targetEndpoint,
+    retry === 'coarse',
+  )
 
   // Get pathfinding points.
   // -----------------------
@@ -115,7 +121,11 @@ function findRoute(
 
     // main route finding loop
     const sameStartEndPoints = Point.equalPoints(startPoints, endPoints)
-    let loopsRemaining = options.maxLoopCount
+    // Limit extra work on routes that remain blocked on the coarser grid.
+    let loopsRemaining =
+      retry === 'coarse'
+        ? Math.floor(options.maxLoopCount / 4)
+        : options.maxLoopCount
     while (!openSet.isEmpty() && loopsRemaining > 0) {
       // Get the closest item and mark it CLOSED
       const currentKey = openSet.pop()
@@ -191,6 +201,7 @@ function findRoute(
             .translate(direction.gridOffsetX || 0, direction.gridOffsetY || 0),
           grid,
           precision,
+          currentPoint,
         )
         const neighborKey = util.getKey(neighborPoint)
 
@@ -249,6 +260,19 @@ function findRoute(
 
       loopsRemaining -= 1
     }
+
+    // A sub-pixel interval can exhaust the default search before it clears
+    // even a small obstacle. Retry once before falling back to orth.
+    if (
+      retry === 'allowed' &&
+      loopsRemaining === 0 &&
+      options.paddingBox.width >= options.step &&
+      options.paddingBox.height >= options.step &&
+      (grid.x < options.step / 2 || grid.y < options.step / 2) &&
+      (!options.snapToGrid || edgeView.graph.grid.getGridSize() <= options.step)
+    ) {
+      return findRoute(edgeView, from, to, map, options, 'coarse')
+    }
   }
 
   if (options.fallbackRoute) {
@@ -290,11 +314,9 @@ function snap(vertices: Point[], gridSize = 10) {
   return vertices
 }
 
-export const router: RouterDefinition<ManhattanRouterOptions> = function (
-  vertices,
-  optionsRaw,
-  edgeView,
-) {
+export const router: RouterDefinition<
+  ManhattanRouterOptions & { retryGrid?: boolean }
+> = function (vertices, { retryGrid, ...optionsRaw }, edgeView) {
   const options = resolveOptions(optionsRaw)
   const sourceBBox = util.getSourceBBox(edgeView, options)
   const targetBBox = util.getTargetBBox(edgeView, options)
@@ -343,7 +365,14 @@ export const router: RouterDefinition<ManhattanRouterOptions> = function (
 
     // Find the partial route
     if (partialRoute == null) {
-      partialRoute = findRoute(edgeView, from, to, map, options)
+      partialRoute = findRoute(
+        edgeView,
+        from,
+        to,
+        map,
+        options,
+        retryGrid ? 'allowed' : undefined,
+      )
     }
 
     // Cannot found the partial route.
