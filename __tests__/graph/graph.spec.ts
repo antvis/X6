@@ -102,6 +102,22 @@ describe('Graph: 基础节点/边操作', () => {
     cleanup()
   })
 
+  it('emits render:done once per import, not on subsequent node moves', () => {
+    const { graph, cleanup } = createTestGraph({ async: false })
+    const done = vi.fn()
+    graph.on('render:done', done)
+
+    graph.fromJSON(testGraphJSON)
+    expect(done).toHaveBeenCalledTimes(1)
+
+    graph.getNodes()[0].translate(10, 0)
+    expect(done).toHaveBeenCalledTimes(1)
+
+    graph.fromJSON(testGraphJSON)
+    expect(done).toHaveBeenCalledTimes(2)
+    cleanup()
+  })
+
   it('按端口连接，遵守 allowBlank=false', () => {
     const { graph, cleanup } = createTestGraph({
       connecting: { allowBlank: false, allowMulti: false, snap: true },
