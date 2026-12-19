@@ -46,11 +46,11 @@ function a2c(
   const v120 = (Math.PI * 120) / 180
   const rad = (Math.PI / 180) * (+angle || 0)
   let res = []
-  let xy
-  let f1
-  let f2
-  let cx
-  let cy
+  let xy: ReturnType<typeof rotate>
+  let f1: number
+  let f2: number
+  let cx: number
+  let cy: number
 
   if (!recursive) {
     xy = rotate(x1, y1, -rad)
@@ -331,11 +331,12 @@ function abs(pathString: string) {
 
 function normalize(path: string) {
   const pathArray = abs(path)
+  const normalized = []
   const attrs = { x: 0, y: 0, bx: 0, by: 0, X: 0, Y: 0, qx: null, qy: null }
 
   function processPath(path: any[], d: any, pcom: string) {
-    let nx
-    let ny
+    let nx: number
+    let ny: number
 
     if (!path) {
       return ['C', d.x, d.y, d.x, d.y, d.x, d.y]
@@ -353,6 +354,11 @@ function normalize(path: string) {
         break
 
       case 'A':
+        // SVG 2 §9.5.1: an arc back to the current point draws nothing.
+        if (path[6] === d.x && path[7] === d.y) {
+          return null
+        }
+
         if (parseFloat(path[1]) === 0 || parseFloat(path[2]) === 0) {
           // https://www.w3.org/TR/SVG/paths.html#ArcOutOfRangeParameters
           // "If either rx or ry is 0, then this arc is treated as a
@@ -452,7 +458,12 @@ function normalize(path: string) {
     }
 
     // Previous path command is inputted to processPath
-    pathArray[i] = processPath(pathArray[i], attrs, prevCommand)
+    const segment = processPath(pathArray[i], attrs, prevCommand)
+    if (segment === null) {
+      // Keep the original A in commands so a following S or T starts here.
+      continue
+    }
+    pathArray[i] = segment
 
     if (commands[i] !== 'A' && command === 'C') {
       commands[i] = 'C' // 'A' is the only command
@@ -464,6 +475,7 @@ function normalize(path: string) {
     fixArc(pathArray, i) // fixArc adds also the right amount of 'A's to pcoms
 
     const seg = pathArray[i]
+    normalized.push(seg)
     if (seg[0] === 'Z') {
       // A closepath has no coordinates and returns to the last moveto.
       attrs.x = attrs.X
@@ -480,11 +492,11 @@ function normalize(path: string) {
   }
 
   // make sure normalized path data string starts with an M segment
-  if (!pathArray[0][0] || pathArray[0][0] !== 'M') {
-    pathArray.unshift(['M', 0, 0])
+  if (normalized[0]?.[0] !== 'M') {
+    normalized.unshift(['M', 0, 0])
   }
 
-  return pathArray
+  return normalized
 }
 
 /**
