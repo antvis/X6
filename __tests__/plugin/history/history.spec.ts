@@ -284,6 +284,48 @@ describe('History Plugin', () => {
     expect(newAttrs.b).toBeUndefined()
   })
 
+  it('ensureUndefinedAttrs keeps the dirty mark when a later sibling has no missing key', () => {
+    const newAttrs = { body: { fill: 'red' }, label: { text: 'a' } }
+    const oldAttrs = {
+      body: { fill: 'red', refX: 10 },
+      label: { text: 'a' },
+    }
+    expect(history['ensureUndefinedAttrs'](newAttrs, oldAttrs)).toBe(true)
+  })
+
+  it.each([
+    ['text/text', 'hi'],
+    ['body/title', 'tip'],
+    ['body/refX', 20],
+    ['body/style/opacity', 0.5],
+  ])(
+    'undo and redo restore the rendered node after setting %s',
+    (path, value) => {
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const graph = new Graph({ container, async: false })
+      graph.use(new History())
+      const node = graph.addNode({
+        width: 80,
+        height: 40,
+        attrs: { body: { style: { cursor: 'move' } }, label: { fill: 'red' } },
+      })
+      const markup = () => graph.findViewByCell(node)!.container.innerHTML
+
+      const before = markup()
+      node.attr(path, value)
+      const after = markup()
+      expect(after).not.toBe(before)
+      graph.undo()
+      expect(markup()).toBe(before)
+      graph.redo()
+      expect(markup()).toBe(after)
+
+      graph.dispose()
+      container.remove()
+    },
+  )
+
   it('beforeAddCommand prevents push', () => {
     const history2 = new History({ beforeAddCommand: () => false })
     history2.init(graph)

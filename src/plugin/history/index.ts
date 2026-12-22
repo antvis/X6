@@ -633,12 +633,10 @@ export class History extends Basecoat<HistoryEventArgs> implements GraphPlugin {
           hasUndefinedAttr = true
         } else if (
           typeof newAttrs[key] === 'object' &&
-          typeof oldAttrs[key] === 'object'
+          typeof oldAttrs[key] === 'object' &&
+          this.ensureUndefinedAttrs(newAttrs[key], oldAttrs[key])
         ) {
-          hasUndefinedAttr = this.ensureUndefinedAttrs(
-            newAttrs[key],
-            oldAttrs[key],
-          )
+          hasUndefinedAttr = true
         }
       })
     }

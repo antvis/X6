@@ -87,7 +87,7 @@ export class AttrManager {
             normal = {}
           }
           normal[definition] = val as SimpleAttrValue
-        } else if (val !== null) {
+        } else if (val != null) {
           specials.push({ name, definition })
         }
       } else {
