@@ -19,6 +19,7 @@ const format = (svg: string | null) => {
     js2svg: {
       pretty: true,
       indent: 2,
+      eol: 'lf',
     },
     plugins: [
       'cleanupIds',
@@ -101,7 +102,7 @@ export async function toMatchDOMSnapshot(
         encoding: 'utf8',
         flag: 'r',
       })
-      if (actual === expected) {
+      if (actual === expected.replace(/\r\n/g, '\n')) {
         return {
           message: () => `match ${expectedPath}`,
           pass: true,
