@@ -374,39 +374,21 @@ export class Polyline extends Geometry {
 
     const threshold = options.threshold || 0
 
-    // start at the beginning of the polyline and go forward
-    let currentIndex = 0
-    // we need at least one intermediate point (3 points) in every iteration
-    // as soon as that stops being true, we know we reached the end of the polyline
-    while (points[currentIndex + 2]) {
-      const firstIndex = currentIndex
-      const middleIndex = currentIndex + 1
-      const lastIndex = currentIndex + 2
-
-      const firstPoint = points[firstIndex]
-      const middlePoint = points[middleIndex]
-      const lastPoint = points[lastIndex]
-
-      const chord = new Line(firstPoint, lastPoint) // = connection between first and last point
-      const closestPoint = chord.closestPoint(middlePoint) // = closest point on chord from middle point
-      const closestPointDistance = closestPoint.distance(middlePoint)
-      if (closestPointDistance <= threshold) {
-        // middle point is close enough to the chord = simplify
-        // 1) remove middle point:
-        points.splice(middleIndex, 1)
-        // 2) in next iteration, investigate the newly-created triplet of points
-        //    - do not change `currentIndex`
-        //    = (first point stays, point after removed point becomes middle point)
-      } else {
-        // middle point is far from the chord
-        // 1) preserve middle point
-        // 2) in next iteration, move `currentIndex` by one step:
-        currentIndex += 1
-        //    = (point after first point becomes first point)
+    // Keep the last retained point as the chord's start. Compact the prefix
+    // in place so dropping a point never shifts the unread suffix.
+    let kept = 0
+    const last = points.length - 1
+    for (let i = 1; i < last; i += 1) {
+      const middle = points[i]
+      const chord = new Line(points[kept], points[i + 1])
+      if (chord.closestPoint(middle).distance(middle) <= threshold) {
+        continue
       }
+      kept += 1
+      points[kept] = middle
     }
-
-    // `points` array was modified in-place
+    points[kept + 1] = points[last]
+    points.length = kept + 2
     return this
   }
 

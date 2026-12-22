@@ -546,6 +546,25 @@ describe('Polyline', () => {
       )
     }
 
+    it('keeps the original points array and corner across long straight runs', () => {
+      const size = 4096
+      const line = new Polyline([
+        ...Array.from({ length: size }, (_, x) => ({ x, y: 0 })),
+        ...Array.from({ length: size }, (_, y) => ({ x: size, y })),
+      ])
+      const points = line.points
+      const start = points[0]
+      const corner = points[size]
+      const end = points[2 * size - 1]
+
+      expect(line.simplify({ threshold: 1e-8 })).toBe(line)
+      expect(line.points).toBe(points)
+      expect(points).toHaveLength(3)
+      expect(points[0]).toBe(start)
+      expect(points[1]).toBe(corner)
+      expect(points[2]).toBe(end)
+    })
+
     it('should simplify the polyline', () => {
       check(
         [
