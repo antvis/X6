@@ -418,12 +418,17 @@ export class TransformImpl extends View<TransformImplEventArgs> {
         const rawWidth = width
         const rawHeight = height
 
-        width = snapToGrid(width, gridSize)
-        height = snapToGrid(height, gridSize)
-        width = Math.max(width, options.minWidth || gridSize)
-        height = Math.max(height, options.minHeight || gridSize)
-        width = Math.min(width, options.maxWidth || Infinity)
-        height = Math.min(height, options.maxHeight || Infinity)
+        // A side handle changes one dimension, so leave the other one as it is.
+        if (data.resizeX) {
+          width = snapToGrid(width, gridSize)
+          width = Math.max(width, options.minWidth || gridSize)
+          width = Math.min(width, options.maxWidth || Infinity)
+        }
+        if (data.resizeY) {
+          height = snapToGrid(height, gridSize)
+          height = Math.max(height, options.minHeight || gridSize)
+          height = Math.min(height, options.maxHeight || Infinity)
+        }
 
         if (options.preserveAspectRatio) {
           const candidateWidth =
@@ -441,7 +446,8 @@ export class TransformImpl extends View<TransformImplEventArgs> {
         const relativeDirection = data.relativeDirection
         if (
           options.allowReverse &&
-          (rawWidth <= -width || rawHeight <= -height)
+          ((data.resizeX && rawWidth <= -width) ||
+            (data.resizeY && rawHeight <= -height))
         ) {
           let reverted: ResizeDirection
 
