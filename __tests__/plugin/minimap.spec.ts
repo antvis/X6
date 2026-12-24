@@ -1,10 +1,43 @@
-import { describe, expect, it } from 'vitest'
-import { MiniMap, Scroller, Transform } from '../../src'
+import { describe, expect, it, vi } from 'vitest'
+import { Graph, MiniMap, Scroller, Transform } from '../../src'
 import { createDivElement } from '../utils/dom'
 import { createTestGraph } from '../utils/graph-helpers'
 import { sleep } from '../utils/sleep'
 
 describe('plugin/minimap', () => {
+  it('refits moved nodes once the outer batch ends', () => {
+    const { div, destroy } = createDivElement()
+    const { graph, cleanup } = createTestGraph()
+    let target!: Graph
+    const miniMap = new MiniMap({
+      container: div,
+      createGraph(options) {
+        target = new Graph(options)
+        return target
+      },
+    })
+    graph.use(miniMap)
+    const node = graph.addNode({ x: 100, y: 100, width: 80, height: 40 })
+    graph.addNode({ x: 400, y: 300, width: 80, height: 40 })
+    const fit = vi.spyOn(target, 'zoomToFit')
+
+    graph.startBatch('mouse')
+    node.translate(-40, -40)
+    node.translate(-50, -50)
+    expect(fit).not.toHaveBeenCalled()
+    graph.stopBatch('mouse')
+    expect(fit).toHaveBeenCalledTimes(1)
+
+    node.position(40, 60)
+    expect(fit).toHaveBeenCalledTimes(2)
+    graph.disposePlugins(['minimap'])
+    node.position(10, 20)
+    expect(fit).toHaveBeenCalledTimes(2)
+
+    cleanup()
+    destroy()
+  })
+
   it('graph api of minimap', async () => {
     const { div, destroy } = createDivElement()
     const { graph, cleanup } = createTestGraph()
