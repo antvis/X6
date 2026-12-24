@@ -546,6 +546,40 @@ describe('Polyline', () => {
       )
     }
 
+    it('keeps the original points array and corner across long straight runs', () => {
+      const size = 4096
+      const line = new Polyline([
+        ...Array.from({ length: size }, (_, x) => ({ x, y: 0 })),
+        ...Array.from({ length: size }, (_, y) => ({ x: size, y })),
+      ])
+      const points = line.points
+      const start = points[0]
+      const corner = points[size]
+      const end = points[2 * size - 1]
+
+      expect(line.simplify({ threshold: 1e-8 })).toBe(line)
+      expect(line.points).toBe(points)
+      expect(points).toHaveLength(3)
+      expect(points[0]).toBe(start)
+      expect(points[1]).toBe(corner)
+      expect(points[2]).toBe(end)
+    })
+
+    it('uses the last retained point after a removal at the threshold', () => {
+      const points: Point.PointData[] = [
+        [0, 0],
+        [1, 1],
+        [2, 0],
+        [2, 2],
+        [2, 4],
+      ]
+
+      // The first middle point is exactly one unit from the horizontal chord.
+      // If removed, the next chord starts at (0, 0), so (2, 0) is still a corner.
+      check(points, '0 0 2 0 2 4', 1)
+      check(points, '0 0 1 1 2 0 2 4', 1 - Number.EPSILON)
+    })
+
     it('should simplify the polyline', () => {
       check(
         [
