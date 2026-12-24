@@ -565,6 +565,21 @@ describe('Polyline', () => {
       expect(points[2]).toBe(end)
     })
 
+    it('uses the last retained point after a removal at the threshold', () => {
+      const points: Point.PointData[] = [
+        [0, 0],
+        [1, 1],
+        [2, 0],
+        [2, 2],
+        [2, 4],
+      ]
+
+      // The first middle point is exactly one unit from the horizontal chord.
+      // If removed, the next chord starts at (0, 0), so (2, 0) is still a corner.
+      check(points, '0 0 2 0 2 4', 1)
+      check(points, '0 0 1 1 2 0 2 4', 1 - Number.EPSILON)
+    })
+
     it('should simplify the polyline', () => {
       check(
         [
