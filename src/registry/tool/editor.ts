@@ -129,6 +129,28 @@ export class CellEditor extends ToolItem<
     }
   }
 
+  /**
+   * Finds the label to edit. The label may be covered by another tool, e.g. the
+   * path of `vertices`, which is then the target of the event.
+   */
+  private findEdgeLabel() {
+    const { target, clientX, clientY } = this.event
+    const className = this.prefixClassName('edge-label')
+    const isEdgeLabel = (elem: Element) =>
+      elem.parentElement != null && Dom.hasClass(elem.parentElement, className)
+
+    if (isEdgeLabel(target)) {
+      return target as SVGElement
+    }
+
+    // `elementsFromPoint` is not available in all environments, e.g. jsdom
+    return document
+      .elementsFromPoint?.(clientX, clientY)
+      .find(
+        (elem) => isEdgeLabel(elem) && this.cellView.container.contains(elem),
+      ) as SVGElement | undefined
+  }
+
   updateEdgeEditorTransform() {
     if (!this.event) {
       return
@@ -142,11 +164,9 @@ export class CellEditor extends ToolItem<
     let pos = Point.create()
     let minWidth = 20
     const { style } = editor
-    const target = this.event.target
-    const parent = target.parentElement
-    const isEdgeLabel =
-      parent && Dom.hasClass(parent, this.prefixClassName('edge-label'))
-    if (isEdgeLabel) {
+    const target = this.findEdgeLabel()
+    const parent = target?.parentElement
+    if (target && parent) {
       const index = parent.getAttribute('data-index') || '0'
       this.labelIndex = parseInt(index, 10)
       const matrix = parent.getAttribute('transform')
