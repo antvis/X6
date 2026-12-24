@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dnd, Dom, Graph, type Node, Snapline } from '../../src'
 import { Rect } from '../../src/shape/rect'
+import type { NodeView } from '../../src/view/node'
 import { createTestContainer, createTestGraph } from '../utils/graph-helpers'
 
 const containerWidth = 800
@@ -300,6 +301,44 @@ describe('Dnd', () => {
       const dropSpy = vi.spyOn(dnd, 'drop' as any)
       dnd['onDragEnd'](mouseupEvent as any)
       expect(dropSpy).toHaveBeenCalled()
+    })
+
+    describe('with embedding enabled', () => {
+      const dropNode = (candidate: Node | null) => {
+        graph.options.embedding.enabled = true
+        vi.spyOn(dnd, 'isInsideValidArea' as any).mockReturnValue(true)
+        dnd['prepareDragging'](new Rect({ width: 100, height: 40 }), 100, 100)
+        dnd['candidateEmbedView'] = candidate
+          ? (graph.findViewByCell(candidate) as NodeView)
+          : null
+
+        let dropped: Node | undefined
+        graph.once('node:added', ({ node }) => {
+          dropped = node
+          parent.addChild(node)
+        })
+        dnd['onDragEnd'](new Dom.EventObject(new MouseEvent('mouseup')) as any)
+        return dropped as Node
+      }
+
+      let parent: Node
+
+      beforeEach(() => {
+        parent = graph.addNode({ width: 200, height: 200 })
+      })
+
+      it('should keep the parent set in node:added when dropped on blank', () => {
+        const node = dropNode(null)
+        expect(node.getParent()).toBe(parent)
+        expect(parent.getChildren()).toEqual([node])
+      })
+
+      it('should embed the node into the candidate', () => {
+        const candidate = graph.addNode({ width: 200, height: 200 })
+        const node = dropNode(candidate)
+        expect(node.getParent()).toBe(candidate)
+        expect(parent.getChildCount()).toBe(0)
+      })
     })
 
     it('should do nothing if no draggingNode', async () => {
