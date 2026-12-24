@@ -181,6 +181,17 @@ describe('ellipse', () => {
       ).toEqual({ x: 0, y: 3 })
     })
 
+    it('keeps a vertical ray on the vertical axis near the center', () => {
+      const tall = new Ellipse(10, 20, 2, 8)
+      for (const direction of [-1, 1]) {
+        const point = tall.intersectsWithLineFromCenterToPoint({
+          x: 10,
+          y: 20 + direction,
+        })
+        expect(point.toJSON()).toEqual({ x: 10, y: 20 + direction * 8 })
+      }
+    })
+
     it('should return the intersection point when the given point is inside of the ellipse', () => {
       expect(
         ellipse
