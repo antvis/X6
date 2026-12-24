@@ -422,9 +422,8 @@ export class Rectangle extends Geometry implements RectangleLike {
 
   /**
    * Returns an object where `sx` and `sy` give the maximum scaling that can be
-   * applied to the rectangle so that it would still fit into `limit`. If
-   * `origin` is specified, the rectangle is scaled around it; otherwise, it is
-   * scaled around its center.
+   * applied to `limit` so that it fits inside this rectangle. Scaling uses
+   * `origin`, which defaults to the center of this rectangle.
    */
   getMaxScaleToFit(
     limit: RectangleLike | RectangleData,
@@ -434,64 +433,23 @@ export class Rectangle extends Geometry implements RectangleLike {
     const ox = origin.x
     const oy = origin.y
 
-    // Find the maximal possible scale for all corners, so when the scale
-    // is applied the point is still inside the rectangle.
-    let sx1 = Infinity
-    let sx2 = Infinity
-    let sx3 = Infinity
-    let sx4 = Infinity
-    let sy1 = Infinity
-    let sy2 = Infinity
-    let sy3 = Infinity
-    let sy4 = Infinity
-
-    // Top Left
-    const p1 = rect.topLeft
-    if (p1.x < ox) {
-      sx1 = (this.x - ox) / (p1.x - ox)
-    }
-    if (p1.y < oy) {
-      sy1 = (this.y - oy) / (p1.y - oy)
-    }
-
-    // Bottom Right
-    const p2 = rect.bottomRight
-    if (p2.x > ox) {
-      sx2 = (this.x + this.width - ox) / (p2.x - ox)
-    }
-    if (p2.y > oy) {
-      sy2 = (this.y + this.height - oy) / (p2.y - oy)
-    }
-
-    // Top Right
-    const p3 = rect.topRight
-    if (p3.x > ox) {
-      sx3 = (this.x + this.width - ox) / (p3.x - ox)
-    }
-    if (p3.y < oy) {
-      sy3 = (this.y - oy) / (p3.y - oy)
-    }
-
-    // Bottom Left
-    const p4 = rect.bottomLeft
-    if (p4.x < ox) {
-      sx4 = (this.x - ox) / (p4.x - ox)
-    }
-    if (p4.y > oy) {
-      sy4 = (this.y + this.height - oy) / (p4.y - oy)
-    }
-
+    // Each edge supplies the same constraint at both of its corners.
     return {
-      sx: Math.min(sx1, sx2, sx3, sx4),
-      sy: Math.min(sy1, sy2, sy3, sy4),
+      sx: Math.min(
+        rect.left < ox ? (this.left - ox) / (rect.left - ox) : Infinity,
+        rect.right > ox ? (this.right - ox) / (rect.right - ox) : Infinity,
+      ),
+      sy: Math.min(
+        rect.top < oy ? (this.top - oy) / (rect.top - oy) : Infinity,
+        rect.bottom > oy ? (this.bottom - oy) / (rect.bottom - oy) : Infinity,
+      ),
     }
   }
 
   /**
    * Returns a number that specifies the maximum scaling that can be applied to
-   * the rectangle along both axes so that it would still fit into `limit`. If
-   * `origin` is specified, the rectangle is scaled around it; otherwise, it is
-   * scaled around its center.
+   * `limit` along both axes to fit inside this rectangle. Scaling uses
+   * `origin`, which defaults to the center of this rectangle.
    */
   getMaxUniformScaleToFit(
     limit: RectangleLike | RectangleData,
