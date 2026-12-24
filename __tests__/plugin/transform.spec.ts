@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../src/plugin/transform/api'
 import { Graph } from '../../src/graph'
+import { Node } from '../../src/model'
 import { Transform } from '../../src/plugin/transform'
 import { TransformImpl } from '../../src/plugin/transform/transform'
 
@@ -464,5 +465,68 @@ describe('TransformImpl.stopHandle', () => {
       false,
     )
     expect((instance as any).handle).toBeNull()
+  })
+})
+
+describe('TransformImpl resizing by a side handle', () => {
+  // https://github.com/antvis/X6/issues/5054
+  function drag(
+    size: { width: number; height: number },
+    direction: 'left' | 'right' | 'top' | 'bottom' | 'bottom-right',
+    to: { x: number; y: number },
+  ) {
+    const graph = createMockGraph()
+    graph.getGridSize = () => 10
+    const node = new Node({ x: 0, y: 0, ...size })
+    const transform = new TransformImpl(
+      { resizable: true, allowReverse: true },
+      node,
+      graph as any,
+    )
+    const evt: any = { clientX: to.x, clientY: to.y, data: {} }
+    transform['prepareResizing'](evt, direction)
+    transform['onMouseMove'](evt)
+    transform.dispose()
+    // node.resize() goes through trigonometry, so drop the float noise
+    const { x, y, width, height } = node.getBBox().round(6)
+    return { x: x + 0, y: y + 0, width, height } // + 0 turns -0 into 0
+  }
+
+  it.each(['left', 'right'] as const)(
+    'should keep an off-grid height when dragging the %s handle',
+    (direction) => {
+      const to = { x: direction === 'left' ? -23 : 123, y: 20 }
+      const bbox = drag({ width: 100, height: 42 }, direction, to)
+      const x = direction === 'left' ? -20 : 0
+      expect(bbox).toEqual({ x, y: 0, width: 120, height: 42 })
+    },
+  )
+
+  it.each(['top', 'bottom'] as const)(
+    'should keep an off-grid width when dragging the %s handle',
+    (direction) => {
+      const to = { x: 50, y: direction === 'top' ? -18 : 63 }
+      const bbox = drag({ width: 105, height: 40 }, direction, to)
+      const y = direction === 'top' ? -20 : 0
+      expect(bbox).toEqual({ x: 0, y, width: 105, height: 60 })
+    },
+  )
+
+  it('should keep a height smaller than the grid size', () => {
+    const bbox = drag({ width: 100, height: 4 }, 'right', { x: 123, y: 2 })
+    expect(bbox).toMatchObject({ width: 120, height: 4 })
+  })
+
+  it('should resize a node with no height by its side handle', () => {
+    const bbox = drag({ width: 100, height: 0 }, 'right', { x: 123, y: 0 })
+    expect(bbox).toMatchObject({ width: 120, height: 0 })
+  })
+
+  it('should still snap both sides when dragging a corner handle', () => {
+    const bbox = drag({ width: 105, height: 42 }, 'bottom-right', {
+      x: 123,
+      y: 63,
+    })
+    expect(bbox).toMatchObject({ width: 120, height: 60 })
   })
 })
