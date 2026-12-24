@@ -176,10 +176,11 @@ export class CellEditor extends ToolItem<
 
   updateCell() {
     const value = this.editor.innerText.replace(/\n$/, '') || ''
+    // remove tool, before setting value so that it is not saved again when
+    // the change of the cell removes this tool
+    this.removeElement()
     // set value, when value is null, we will remove label in edge
     this.setCellText(value !== '' ? value : null)
-    // remove tool
-    this.removeElement()
   }
 
   onDocumentMouseUp(e: Dom.MouseDownEvent) {
@@ -290,6 +291,17 @@ export class CellEditor extends ToolItem<
     const cellView = this.cellView as CellView
     if (cellView) {
       cellView.off('cell:dblclick', this.dblClick)
+    }
+    // Adding or removing another tool recreates all tools of the cell, so save
+    // the text being edited. Wait for the current view update to finish, a
+    // change of the cell made during the update would not be rendered.
+    if (this.editor) {
+      const value = this.editor.innerText.replace(/\n$/, '')
+      Promise.resolve().then(() => {
+        if (this.cell.model) {
+          this.setCellText(value !== '' ? value : null)
+        }
+      })
     }
     this.removeElement()
   }

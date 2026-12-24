@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ensure } from '../../../src/common/css-loader'
 import { Point } from '../../../src/geometry/point'
+import type { Cell, Edge } from '../../../src/model'
 import { edgeToolRegistry, nodeToolRegistry } from '../../../src/registry/tool'
 import { content as coreCSS } from '../../../src/style/raw'
+import { createTestGraph } from '../../utils/graph-helpers'
 
 describe('CellEditor', () => {
   it('NodeEditor creates editable div with text cursor on dblclick', () => {
@@ -478,6 +480,125 @@ describe('CellEditor', () => {
     el.innerText = ''
     ;(editor as any).updateCell()
     expect(edge.removeLabelAt).toHaveBeenCalledWith(1)
+  })
+
+  describe('when the tools change while editing', () => {
+    const setup = (async = false) => {
+      const { graph, container, cleanup } = createTestGraph({ async })
+      const edit = (cell: Cell, text: string, target?: Element) => {
+        graph.findViewByCell(cell)?.trigger('cell:dblclick', {
+          e: {
+            stopPropagation: vi.fn(),
+            clientX: 50,
+            clientY: 0,
+            target: target ?? document.createElement('div'),
+          },
+        })
+        const editor = getEditor()
+        expect(editor).not.toBeNull()
+        if (editor) editor.innerText = text
+      }
+      const labels = (edge: Edge) => ({
+        model: edge.getLabels().map((label) => label.attrs?.label?.text),
+        view: Array.from(
+          container.querySelectorAll('.x6-edge-label text'),
+          (elem) => elem.textContent,
+        ),
+      })
+      const getEditor = () =>
+        container.querySelector<HTMLElement>('.x6-cell-tool-editor')
+      return { graph, container, edit, labels, getEditor, cleanup }
+    }
+
+    it.each([true, false])(
+      'should save the label of an edge (async: %s)',
+      async (async) => {
+        const { graph, container, edit, labels, getEditor, cleanup } =
+          setup(async)
+        const edge = graph.addEdge({
+          source: { x: 0, y: 0 },
+          target: { x: 100, y: 0 },
+          tools: ['edge-editor', 'target-arrowhead'],
+        })
+        const waitForTools = (count: number) =>
+          vi.waitFor(() => {
+            expect(getEditor()).toBeNull()
+            expect(container.querySelectorAll('.x6-cell-tool').length).toBe(
+              count,
+            )
+          })
+
+        await waitForTools(2)
+        edit(edge, 'hello')
+        edge.removeTool('target-arrowhead')
+        await waitForTools(1)
+        await vi.waitFor(() =>
+          expect(labels(edge)).toEqual({ model: ['hello'], view: ['hello'] }),
+        )
+
+        const label = container.querySelector('.x6-edge-label > *')
+        edit(edge, 'world', label ?? undefined)
+        edge.addTools('target-arrowhead')
+        await waitForTools(2)
+        await vi.waitFor(() =>
+          expect(labels(edge)).toEqual({ model: ['world'], view: ['world'] }),
+        )
+
+        cleanup()
+      },
+    )
+
+    it('should save the text only once when the change removes the tool', async () => {
+      const { graph, edit, cleanup } = setup()
+      const edge = graph.addEdge({
+        source: { x: 0, y: 0 },
+        target: { x: 100, y: 0 },
+        tools: ['edge-editor'],
+      })
+      edge.on('change:labels', () => edge.removeTools())
+
+      edit(edge, 'hello')
+      document.dispatchEvent(new MouseEvent('mouseup'))
+      await Promise.resolve()
+      expect(edge.getLabels().length).toBe(1)
+
+      cleanup()
+    })
+
+    it('should save the text of a node', async () => {
+      const { graph, edit, cleanup } = setup()
+      const node = graph.addNode({
+        width: 80,
+        height: 40,
+        attrs: { text: { text: 'hello' } },
+        tools: ['node-editor', 'button'],
+      })
+
+      edit(node, 'world')
+      node.removeTool('button')
+      await Promise.resolve()
+      expect(node.attr('text/text')).toBe('world')
+
+      cleanup()
+    })
+
+    it('should not change a cell that is removed', async () => {
+      const { graph, edit, cleanup } = setup()
+      const setText = vi.fn()
+      const node = graph.addNode({
+        width: 80,
+        height: 40,
+        tools: [{ name: 'node-editor', args: { setText } }],
+      })
+
+      edit(node, 'world')
+      setText.mockClear()
+      node.remove()
+      await Promise.resolve()
+      expect(setText).not.toHaveBeenCalled()
+
+      cleanup()
+    })
   })
 
   it('defaults of NodeEditor and EdgeEditor', () => {
