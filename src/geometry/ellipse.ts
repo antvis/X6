@@ -195,7 +195,10 @@ export class Ellipse extends Geometry implements EllipseLike {
     let result
 
     if (dx === 0) {
-      result = this.bbox().getNearestPointToPoint(ref)
+      result =
+        dy === 0
+          ? this.bbox().getNearestPointToPoint(ref)
+          : new Point(this.x, this.y + Math.sign(dy) * this.b)
       if (angle) {
         return result.rotate(-angle, this.getCenter())
       }
