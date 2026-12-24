@@ -580,6 +580,27 @@ describe('Scheduler', () => {
 
       expect(getConnectedEdgesSpy).toHaveBeenCalledWith({ id: 'cell1' })
     })
+
+    it('should hide and show the tools of a cell with the cell', () => {
+      const { graph, cleanup } = createTestGraph({ async: false })
+      const source = graph.addNode({ x: 0, y: 0, width: 20, height: 20 })
+      const target = graph.addNode({ x: 100, y: 0, width: 20, height: 20 })
+      const edge = graph.addEdge({
+        source,
+        target,
+        tools: ['button-remove'],
+      })
+      const tools = graph.findViewByCell(edge)?.tools?.tools ?? []
+      expect(tools.length).toBe(1)
+
+      source.hide()
+      expect(tools.every((tool) => !tool.isVisible())).toBe(true)
+
+      source.show()
+      expect(tools.every((tool) => tool.isVisible())).toBe(true)
+
+      cleanup()
+    })
   })
 
   describe('effected edges', () => {

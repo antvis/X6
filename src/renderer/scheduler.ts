@@ -439,6 +439,11 @@ export class Scheduler extends Disposable {
       Dom.css(viewItem.view.container, {
         display: visible ? 'unset' : 'none',
       })
+      if (visible) {
+        viewItem.view.showTools()
+      } else {
+        viewItem.view.hideTools()
+      }
     }
   }
 
