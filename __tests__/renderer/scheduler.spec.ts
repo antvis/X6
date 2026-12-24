@@ -581,25 +581,84 @@ describe('Scheduler', () => {
       expect(getConnectedEdgesSpy).toHaveBeenCalledWith({ id: 'cell1' })
     })
 
-    it('should hide and show the tools of a cell with the cell', () => {
-      const { graph, cleanup } = createTestGraph({ async: false })
-      const source = graph.addNode({ x: 0, y: 0, width: 20, height: 20 })
-      const target = graph.addNode({ x: 100, y: 0, width: 20, height: 20 })
-      const edge = graph.addEdge({
-        source,
-        target,
-        tools: ['button-remove'],
+    describe('tools', () => {
+      const setup = () => {
+        const { graph, cleanup } = createTestGraph({ async: false })
+        const source = graph.addNode({ x: 0, y: 0, width: 20, height: 20 })
+        const target = graph.addNode({ x: 100, y: 0, width: 20, height: 20 })
+        // A tool is shown when neither itself nor one of its parents is hidden.
+        const isShown = (selector: string) => {
+          let elem = graph.container.querySelector<HTMLElement>(selector)
+          expect(elem).not.toBeNull()
+          while (elem && elem !== graph.container) {
+            if (elem.style.display === 'none') return false
+            elem = elem.parentElement
+          }
+          return true
+        }
+        return { graph, source, target, isShown, cleanup }
+      }
+
+      it('should hide and show the tools of a cell with the cell', () => {
+        const { graph, source, target, isShown, cleanup } = setup()
+        graph.addEdge({ source, target, tools: ['button-remove'] })
+        expect(isShown('g.x6-cell-tool')).toBe(true)
+
+        source.hide()
+        expect(isShown('g.x6-cell-tool')).toBe(false)
+
+        source.show()
+        expect(isShown('g.x6-cell-tool')).toBe(true)
+
+        cleanup()
       })
-      const tools = graph.findViewByCell(edge)?.tools?.tools ?? []
-      expect(tools.length).toBe(1)
 
-      source.hide()
-      expect(tools.every((tool) => !tool.isVisible())).toBe(true)
+      it('should hide the tools of a cell that is hidden from the start', () => {
+        const { graph, source, target, isShown, cleanup } = setup()
+        const edge = graph.addEdge({
+          source,
+          target,
+          visible: false,
+          tools: ['button-remove'],
+        })
+        expect(isShown('g.x6-cell-tool')).toBe(false)
 
-      source.show()
-      expect(tools.every((tool) => tool.isVisible())).toBe(true)
+        edge.show()
+        expect(isShown('g.x6-cell-tool')).toBe(true)
 
-      cleanup()
+        cleanup()
+      })
+
+      it('should hide the tools added to a hidden cell', () => {
+        const { source, isShown, cleanup } = setup()
+        source.hide()
+        // `button` is an SVG tool, `node-editor` is an HTML tool.
+        source.addTools(['button', 'node-editor'])
+        expect(isShown('g.x6-cell-tool')).toBe(false)
+        expect(isShown('div.x6-cell-tool')).toBe(false)
+
+        source.show()
+        expect(isShown('g.x6-cell-tool')).toBe(true)
+        expect(isShown('div.x6-cell-tool')).toBe(true)
+
+        cleanup()
+      })
+
+      it('should not show the tools hidden by hideTools with the cell', () => {
+        const { graph, source, isShown, cleanup } = setup()
+        source.addTools('button')
+        const view = graph.findViewByCell(source)
+        view?.hideTools()
+
+        source.hide()
+        source.show()
+        expect(isShown('g.x6-cell-tool')).toBe(false)
+
+        view?.showTools()
+        expect(isShown('g.x6-cell-tool')).toBe(true)
+
+        cleanup()
+      })
     })
   })
 

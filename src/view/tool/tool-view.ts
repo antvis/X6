@@ -258,6 +258,16 @@ export class ToolsView extends View {
     return this.blur(null)
   }
 
+  /**
+   * Toggles the containers only, so the visibility of each tool is kept.
+   */
+  toggle(visible: boolean) {
+    const display = visible ? '' : 'none'
+    this.svgContainer.style.display = display
+    this.htmlContainer.style.display = display
+    return visible ? this.update() : this
+  }
+
   remove() {
     const tools = this.tools
     if (tools) {
