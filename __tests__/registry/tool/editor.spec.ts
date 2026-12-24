@@ -3,6 +3,7 @@ import { ensure } from '../../../src/common/css-loader'
 import { Point } from '../../../src/geometry/point'
 import { edgeToolRegistry, nodeToolRegistry } from '../../../src/registry/tool'
 import { content as coreCSS } from '../../../src/style/raw'
+import { createTestGraph } from '../../utils/graph-helpers'
 
 describe('CellEditor', () => {
   it('NodeEditor creates editable div with text cursor on dblclick', () => {
@@ -440,6 +441,49 @@ describe('CellEditor', () => {
       target: document.createElement('div'),
     } as any)
     expect(edge.prop).toHaveBeenCalledWith('labels/2/attrs/label/text', 'xyz')
+  })
+
+  it('EdgeEditor edits an existing label covered by another tool', () => {
+    const { graph, container, cleanup } = createTestGraph({ async: false })
+    const [edge, other] = ['hello', 'other'].map((label) =>
+      graph.addEdge({
+        source: { x: 0, y: 0 },
+        target: { x: 100, y: 0 },
+        label,
+        tools: ['vertices', 'edge-editor'],
+      }),
+    )
+    const query = (cell: typeof edge, selector: string) =>
+      container.querySelector(`[data-cell-id="${cell.id}"] ${selector}`)
+    const path = query(edge, '.x6-edge-tool-vertex-path')
+    const label = query(edge, '.x6-edge-label > rect')
+    const otherLabel = query(other, '.x6-edge-label > rect')
+    const edit = (text: string) => {
+      graph.findViewByCell(edge)?.trigger('cell:dblclick', {
+        e: { stopPropagation: vi.fn(), clientX: 50, clientY: 0, target: path },
+      })
+      const editor = container.querySelector<HTMLElement>(
+        '.x6-cell-tool-editor',
+      )
+      expect(editor).not.toBeNull()
+      if (editor) editor.innerText = text
+      document.dispatchEvent(new MouseEvent('mouseup'))
+      return edge.getLabels().map((item) => item.attrs?.label?.text)
+    }
+    const elementsFromPoint = vi.fn()
+    const original = document.elementsFromPoint
+    document.elementsFromPoint = elementsFromPoint
+
+    elementsFromPoint.mockReturnValue([path, otherLabel, label])
+    expect(edit('world')).toEqual(['world'])
+
+    // a label of another edge is not edited
+    elementsFromPoint.mockReturnValue([path, otherLabel])
+    expect(edit('new')).toEqual(['world', 'new'])
+    expect(other.getLabelAt(0)?.attrs?.label?.text).toBe('other')
+
+    document.elementsFromPoint = original
+    cleanup()
   })
 
   it('EdgeEditor removes label when value is null', () => {
