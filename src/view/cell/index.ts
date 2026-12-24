@@ -623,6 +623,9 @@ export class CellView<
       this.tools = tools
       tools.config({ view: this })
       tools.mount()
+      if ((this.container as HTMLElement).style.display === 'none') {
+        tools.toggle(false)
+      }
     }
     return this
   }
@@ -652,6 +655,17 @@ export class CellView<
   showTools() {
     if (this.tools) {
       this.tools.show()
+    }
+    return this
+  }
+
+  /**
+   * Shows or hides the tools together with the cell. Tools hidden by
+   * `hideTools()` stay hidden when the cell is shown again.
+   */
+  toggleTools(visible: boolean) {
+    if (this.tools) {
+      this.tools.toggle(visible)
     }
     return this
   }
