@@ -276,6 +276,20 @@ describe('rectangle', () => {
   })
 
   describe('#getMaxScaleToFit', () => {
+    it('uses each edge relative to a custom origin', () => {
+      const bounds = new Rectangle(0, 0, 100, 60)
+      const origin = new Point(10, 20)
+      expect(bounds.getMaxScaleToFit([5, 10, 35, 15], origin)).toEqual({
+        sx: 2,
+        sy: 2,
+      })
+      expect(bounds.getMaxScaleToFit([10, 20, 0, 10], origin)).toEqual({
+        sx: Infinity,
+        sy: 4,
+      })
+      expect(bounds.getMaxUniformScaleToFit([10, 20, 0, 10], origin)).toBe(4)
+    })
+
     it('should return the scale amount', () => {
       const scale1 = new Rectangle(1, 2, 3, 4).getMaxScaleToFit([5, 6, 7, 8])
       const scale2 = new Rectangle(1, 2, 3, 4).getMaxScaleToFit([0, 0, 7, 8])
