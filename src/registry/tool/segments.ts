@@ -161,9 +161,7 @@ export class Segments extends ToolItem<EdgeView, Options> {
   protected snapHandle(handle: Handle, position: PointLike, data: EventData) {
     const axis = handle.options.axis!
     const index = handle.options.index!
-    const edgeView = this.cellView
-    const edge = edgeView.cell
-    const vertices = edge.getVertices()
+    const vertices = data.vertices
     const prev = vertices[index - 2] || data.sourceAnchor
     const next = vertices[index + 1] || data.targetAnchor
     const snapRadius = this.options.snapRadius
@@ -188,7 +186,7 @@ export class Segments extends ToolItem<EdgeView, Options> {
     const evt = this.normalizeEvent(e)
     const coords = graph.snapToGrid(evt.clientX, evt.clientY)
     const position = this.snapHandle(handle, coords.clone(), data)
-    const vertices = ObjectExt.cloneDeep(this.vertices)
+    const vertices = data.vertices
     let vertex = vertices[index]
     let nextVertex = vertices[index + 1]
 
@@ -318,6 +316,9 @@ export class Segments extends ToolItem<EdgeView, Options> {
 
     this.focus()
     this.setEventData<EventData>(e, {
+      // The handles are placed along the routed points, which differ from the
+      // vertices of the edge when a router adds points of its own.
+      vertices: this.getPoints().map((point) => point.toJSON()),
       sourceAnchor: edgeView.sourceAnchor.clone(),
       targetAnchor: edgeView.targetAnchor.clone(),
       sourceAnchorDef: ObjectExt.cloneDeep(
@@ -420,6 +421,7 @@ interface Options extends ToolItemOptions {
 }
 
 interface EventData {
+  vertices: PointLike[]
   sourceAnchor: Point
   targetAnchor: Point
   sourceAnchorDef: TerminalCellData['anchor']
