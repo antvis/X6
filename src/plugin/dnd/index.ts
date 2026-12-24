@@ -344,7 +344,14 @@ export class Dnd extends View implements GraphPlugin {
       const callback = (node: null | Node) => {
         if (node) {
           this.onDropped(draggingNode)
-          if (this.targetGraph.options.embedding.enabled && draggingView) {
+          // Without an embedding candidate there is nothing to embed into, and
+          // a parent assigned in a `node:added` listener has to be kept.
+          const shouldEmbed = this.candidateEmbedView || !node.hasParent()
+          if (
+            this.targetGraph.options.embedding.enabled &&
+            draggingView &&
+            shouldEmbed
+          ) {
             draggingView.setEventData(e, {
               cell: node,
               graph: this.targetGraph,
