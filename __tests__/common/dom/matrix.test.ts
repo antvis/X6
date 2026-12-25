@@ -115,6 +115,8 @@ describe('Dom', () => {
         'scale(2)',
         'scale(2,3)',
         'scale(2.5,3.1)',
+        'translate(10)',
+        'translate(-2.5) scale(2)',
         'translate(10, 10)',
         'translate(10,10)',
         'translate(10.2,11.6)',
