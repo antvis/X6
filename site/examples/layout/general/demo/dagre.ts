@@ -1,11 +1,7 @@
-import { Graph, Model } from '@antv/x6'
 import { DagreLayout } from '@antv/layout'
+import { Graph } from '@antv/x6'
 
-const data: Model.FromJSONData = {
-  nodes: [],
-  edges: [],
-}
-const edges = [
+const edgePairs: [string, string][] = [
   ['1', '2'],
   ['2', '3'],
   ['2', '4'],
@@ -19,8 +15,9 @@ const edges = [
   ['8', '12'],
 ]
 
-for (let i = 1; i <= 12; i++) {
-  data.nodes!.push({
+const nodes = Array.from({ length: 12 }, (_, index) => {
+  const i = index + 1
+  return {
     id: `${i}`,
     shape: 'circle',
     width: 32,
@@ -35,21 +32,19 @@ for (let i = 1; i <= 12; i++) {
         fill: '#ffffff',
       },
     },
-  })
-}
-
-edges.forEach((edge: [string, string]) => {
-  data.edges!.push({
-    source: edge[0],
-    target: edge[1],
-    attrs: {
-      line: {
-        stroke: '#A2B1C3',
-        strokeWidth: 2,
-      },
-    },
-  })
+  }
 })
+
+const edges = edgePairs.map(([source, target]) => ({
+  source,
+  target,
+  attrs: {
+    line: {
+      stroke: '#A2B1C3',
+      strokeWidth: 2,
+    },
+  },
+}))
 
 const graph = new Graph({
   container: document.getElementById('container')!,
@@ -62,6 +57,6 @@ const dagreLayout = new DagreLayout({
   ranksep: 35,
   nodesep: 15,
 })
-const model = dagreLayout.layout(data)
+const model = dagreLayout.layout({ nodes, edges })
 
 graph.fromJSON(model)
