@@ -56,6 +56,8 @@ export interface ExportToImageOptions extends ExportToSVGOptions {
   backgroundColor?: string
   padding?: NumberExt.SideOptions
   quality?: number
+  /** Opt in to experimental HTML-in-Canvas rasterization, with SVG fallback. */
+  htmlInCanvas?: boolean
 }
 
 export interface ExportToDataURLOptions extends ExportToImageOptions {

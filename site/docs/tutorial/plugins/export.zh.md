@@ -60,6 +60,12 @@ exportPNG(fileName?: string, options?: ExportToImageOptions): void
 | padding         | `NumberExt.SideOptions` | -         |      | 图片的 padding                                                                     |
 | quality         | `number`                | -         |      | 图片质量，可以从 0 到 1 的区间内选择图片的质量。如果超出取值范围，将会使用默认值 0.92 |
 
+#### 实验性 HTML-in-Canvas 栅格化
+
+PNG/JPEG 导出可通过 `graph.toPNGAsync({ htmlInCanvas: true })` 显式启用（回调和下载 API 同样支持）；默认仍使用原有 SVG 图片路径。此浏览器 API 尚未广泛支持。能力检测、画布位图转换、绘制失败或等待 paint/解码超过 5 秒时会降级到原有路径；原路径仍可能遗漏 HTML 或 canvas，且保留其原有失败行为。超时仅覆盖实验性栅格化，不覆盖 SVG 图片序列化或降级路径。
+
+嵌套 canvas 会被快照为 PNG；被跨域资源污染的 canvas 无法快照。传入自定义 `beforeSerialize` 时为保留钩子语义，直接使用原路径。SVG 克隆沿用原有 `viewBox`、尺寸、padding、ratio、背景、`copyStyles`、`stylesheet` 和强制 `serializeImages` 的准备过程；但 `copyStyles: false` 时 HIC 可能受页面 CSS 影响，这些选项尚未全面验证与原路径一致。跨域内容可能被静默省略而不抛异常，能力检测无法发现所有不完整结果。这不是通用截图 API：字体、WebGL、视频、动画、变换、裁剪、视口外内容和导出期间图变化均可能造成缺失或差异。此选项不影响 SVG 导出。使用前请在实际浏览器和应用中验证结果。
+
 ### graph.exportJPEG(...)
 
 ```ts
