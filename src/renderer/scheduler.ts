@@ -165,9 +165,9 @@ export class Scheduler extends Disposable {
           const index = queue.indexOf(current.view.cell.id)
           if (index >= 0) {
             queue.splice(index, 1)
-          }
-          if (queue.length === 0) {
-            this.graph.trigger('render:done')
+            if (queue.length === 0) {
+              this.graph.trigger('render:done')
+            }
           }
         }
       },
