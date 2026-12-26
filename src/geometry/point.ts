@@ -377,7 +377,15 @@ export class Point extends Geometry implements PointLike {
    */
   changeInAngle(dx: number, dy: number, ref: PointOptions = new Point()) {
     // Revert the translation and measure the change in angle around x-axis.
-    return this.clone().translate(-dx, -dy).theta(ref) - this.theta(ref)
+    const delta = this.clone().translate(-dx, -dy).theta(ref) - this.theta(ref)
+    // Keep the signed turn when the two angles straddle 0 degrees.
+    if (delta > 180) {
+      return delta - 360
+    }
+    if (delta < -180) {
+      return delta + 360
+    }
+    return delta
   }
 
   /**
