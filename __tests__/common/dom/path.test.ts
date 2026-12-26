@@ -49,6 +49,14 @@ describe('Dom', () => {
         expect(line.toPathData()).toEqual('M 100 50 L 200 150')
       })
 
+      it('should default omitted line coordinates to zero', () => {
+        const fromOrigin = Vector.create('line', { x2: 120, y2: 50 })
+        const toOrigin = Vector.create('line', { x1: -10.5, y1: 30 })
+
+        expect(fromOrigin.toPathData()).toEqual('M 0 0 L 120 50')
+        expect(toOrigin.toPath().getAttribute('d')).toEqual('M -10.5 30 L 0 0')
+      })
+
       it('should convert SVGRectElement', () => {
         const rect = Vector.create('rect', {
           x: 100,
