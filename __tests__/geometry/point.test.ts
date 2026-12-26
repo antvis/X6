@@ -273,6 +273,17 @@ describe('Point', () => {
   })
 
   describe('#changeInAngle', () => {
+    it('returns the signed quarter turn across the angle boundary', () => {
+      expect(new Point(-1, 1).changeInAngle(0, 2)).toBeCloseTo(-90)
+      const ref = new Point(10, 7)
+      expect(new Point(9, 6).changeInAngle(0, -2, ref)).toBeCloseTo(90)
+    })
+
+    it('keeps the sign of an exact half turn', () => {
+      expect(new Point(-1, 0).changeInAngle(-2, 0)).toBe(180)
+      expect(new Point(1, 0).changeInAngle(2, 0)).toBe(-180)
+    })
+
     it('should return the change in angle from my previous position `-dx, -dy` to my new position relative to origin point', () => {
       const p = new Point(1, 1)
       expect(p.changeInAngle(1, 0)).toEqual(-45)
