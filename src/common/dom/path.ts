@@ -32,11 +32,11 @@ export function sample(elem: SVGPathElement, interval = 1) {
 export function lineToPathData(line: SVGLineElement) {
   return [
     'M',
-    getNumbericAttribute(line, 'x1'),
-    getNumbericAttribute(line, 'y1'),
+    getNumbericAttribute(line, 'x1', 0),
+    getNumbericAttribute(line, 'y1', 0),
     'L',
-    getNumbericAttribute(line, 'x2'),
-    getNumbericAttribute(line, 'y2'),
+    getNumbericAttribute(line, 'x2', 0),
+    getNumbericAttribute(line, 'y2', 0),
   ].join(' ')
 }
 
