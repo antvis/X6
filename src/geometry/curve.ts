@@ -593,15 +593,12 @@ export class Curve extends Geometry {
   }
 
   protected tAtLength(length: number, options: CurveOptions = {}) {
-    let fromStart = true
-    if (length < 0) {
-      fromStart = false
-      length = -length // eslint-disable-line
-    }
-
     const precision = this.getPrecision(options)
     const subdivisions = this.getDivisions(options)
-    const opts = { precision, subdivisions }
+    const total = this.length({ precision, subdivisions })
+    // Use the same subdivisions and accumulation order from either end.
+    const target = length < 0 ? total + length : length
+    if (target <= 0) return 0
 
     let investigatedSubdivision: Curve | null = null
     let investigatedSubdivisionStartT: number
@@ -613,22 +610,17 @@ export class Curve extends Geometry {
     const count = subdivisions.length
     let piece = count > 0 ? 1 / count : 0
 
-    for (let i = 0; i < count; i += 1) {
-      const index = fromStart ? i : count - 1 - i
-      const division = subdivisions[i]
+    for (let index = 0; index < count; index += 1) {
+      const division = subdivisions[index]
       const dist = division.endpointDistance()
 
-      if (length <= memo + dist) {
+      if (target <= memo + dist) {
         investigatedSubdivision = division
         investigatedSubdivisionStartT = index * piece
         investigatedSubdivisionEndT = (index + 1) * piece
 
-        baselinePointDistFromStart = fromStart
-          ? length - memo
-          : dist + memo - length
-        baselinePointDistFromEnd = fromStart
-          ? dist + memo - length
-          : length - memo
+        baselinePointDistFromStart = target - memo
+        baselinePointDistFromEnd = dist + memo - target
 
         break
       }
@@ -637,14 +629,13 @@ export class Curve extends Geometry {
     }
 
     if (investigatedSubdivision == null) {
-      return fromStart ? 1 : 0
+      return 1
     }
 
     // note that precision affects what length is recorded
     // (imprecise measurements underestimate length by up to 10^(-precision) of the precise length)
     // e.g. at precision 1, the length may be underestimated by up to 10% and cause this function to return 1
 
-    const total = this.length(opts)
     const precisionRatio = Math.pow(10, -precision) // eslint-disable-line
 
     // recursively divide investigated subdivision:
