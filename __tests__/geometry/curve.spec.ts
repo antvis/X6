@@ -23,6 +23,23 @@ describe('Curve', () => {
     expect(box.height).toBeGreaterThan(0)
   })
 
+  it('measures negative lengths from the end of an asymmetric curve', () => {
+    const asymmetric = new Curve(
+      new Point(0, 0),
+      new Point(1, 1),
+      new Point(3, 10),
+      new Point(90, 20),
+    )
+    const length = asymmetric.length()
+    const expected = asymmetric.pointAtLength(length - 5)
+    const actual = asymmetric.pointAtLength(-5)
+    expect(actual.x).toBeCloseTo(expected.x, 5)
+    expect(actual.y).toBeCloseTo(expected.y, 5)
+    expect(asymmetric.divideAtLength(-5)[0].end.equals(expected)).toBe(true)
+    expect(asymmetric.tangentAtLength(-5)?.start.equals(expected)).toBe(true)
+    expect(asymmetric.pointAtLength(-length - 1)).toEqual(asymmetric.start)
+  })
+
   it('endpointDistance() should compute straight-line distance', () => {
     expect(curve.endpointDistance()).toBeCloseTo(10, 5)
   })
