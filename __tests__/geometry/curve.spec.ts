@@ -38,6 +38,7 @@ describe('Curve', () => {
     expect(asymmetric.divideAtLength(-5)[0].end.equals(expected)).toBe(true)
     expect(asymmetric.tangentAtLength(-5)?.start.equals(expected)).toBe(true)
     expect(asymmetric.pointAtLength(-length - 1)).toEqual(asymmetric.start)
+    expect(asymmetric.pointAtLength(length + 1)).toEqual(asymmetric.end)
   })
 
   it('endpointDistance() should compute straight-line distance', () => {
