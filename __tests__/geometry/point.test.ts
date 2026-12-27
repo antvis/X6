@@ -352,6 +352,18 @@ describe('Point', () => {
   })
 
   describe('#reflection', () => {
+    it('keeps integer reflections exact without modifying either input', () => {
+      const point = new Point(1, 0)
+      const center = new Point(1, 1)
+      const reflected = point.reflection(center)
+
+      expect(reflected.equals({ x: 1, y: 2 })).toBe(true)
+      expect(reflected.reflection(center)).toEqual(point)
+      expect(new Point(2, 3).reflection([-2, 1])).toEqual(new Point(-6, -1))
+      expect(point).toEqual(new Point(1, 0))
+      expect(center).toEqual(new Point(1, 1))
+    })
+
     it('should return a point that is the reflection of me with the center of inversion in `ref` point.', () => {
       expect(new Point(1, 0).reflection({ x: 1, y: 1 }).round(0)).toEqual(
         new Point(1, 2),
