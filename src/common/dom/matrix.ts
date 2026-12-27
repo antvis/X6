@@ -200,12 +200,13 @@ export function parseTransformString(transform: string) {
         transformations.push(`translate(${translation.join(',')})`)
       }
 
-      if (scale[0] !== 1 || scale[1] !== 1) {
-        transformations.push(`scale(${scale.join(',')})`)
-      }
-
+      // The column lengths describe scale along the original axes (T · R · S).
       if (rotation[0] !== 0) {
         transformations.push(`rotate(${rotation[0]})`)
+      }
+
+      if (scale[0] !== 1 || scale[1] !== 1) {
+        transformations.push(`scale(${scale.join(',')})`)
       }
 
       transform = transformations.join(' ') // eslint-disable-line
@@ -225,7 +226,10 @@ export function parseTransformString(transform: string) {
     }
   }
 
-  const sx = scale && scale[0] ? parseFloat(scale[0] as string) : 1
+  // Matrix decomposition returns numbers, whereas scale(...) gives strings.
+  const parseScale = (value: number | string | undefined, fallback: number) =>
+    value == null || value === '' ? fallback : parseFloat(String(value))
+  const sx = parseScale(scale?.[0], 1)
 
   return {
     raw: transform || '',
@@ -254,7 +258,7 @@ export function parseTransformString(transform: string) {
 
     scale: {
       sx,
-      sy: scale && scale[1] ? parseFloat(scale[1] as string) : sx,
+      sy: parseScale(scale?.[1], sx),
     } as Scale,
   }
 }
@@ -297,7 +301,7 @@ export function decomposeMatrix(matrix: DOMMatrix | MatrixLike) {
     translateY: matrix.f,
     scaleX: Math.sqrt(matrix.a * matrix.a + matrix.b * matrix.b),
     scaleY: Math.sqrt(matrix.c * matrix.c + matrix.d * matrix.d),
-    rotation: skewX,
+    rotation: px.x === 0 && px.y === 0 ? skewY : skewX,
   }
 }
 
@@ -327,7 +331,10 @@ export function matrixToRotation(matrix: DOMMatrix | MatrixLike): Rotation {
     p = deltaTransformPoint(matrix, p)
   }
 
-  const deg = (((180 * Math.atan2(p.y, p.x)) / Math.PI) % 360) - 90
+  const deg =
+    matrix && p.x === 0 && p.y === 0
+      ? (180 * Math.atan2(matrix.b, matrix.a)) / Math.PI
+      : (((180 * Math.atan2(p.y, p.x)) / Math.PI) % 360) - 90
   const angle = (deg % 360) + (deg < 0 ? 360 : 0)
   return {
     angle,

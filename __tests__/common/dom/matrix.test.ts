@@ -86,6 +86,31 @@ describe('Dom', () => {
         expect(parsed.translation).toEqual({ tx: 30.5, ty: 0.25 })
       })
 
+      it.each([
+        ['matrix(0,0,0,2,4,5)', 0, 2, 0],
+        ['matrix(3,0,0,0,4,5)', 3, 0, 0],
+        ['matrix(0,3,0,0,4,5)', 3, 0, 90],
+        ['matrix(0,0,0,0,4,5)', 0, 0, 0],
+      ] as const)('preserves collapsed axes in %s', (value, sx, sy, angle) => {
+        const parsed = Dom.parseTransformString(value)
+        const matrix = Dom.transformStringToMatrix(value)
+        expect(parsed.translation).toEqual({ tx: 4, ty: 5 })
+        expect(parsed.scale).toEqual({ sx, sy })
+        expect(parsed.rotation.angle).toBeCloseTo(angle)
+        expect(Dom.matrixToRotation(matrix).angle).toBeCloseTo(angle)
+        const rebuilt = Dom.transformStringToMatrix(parsed.raw)
+        for (const key of ['a', 'b', 'c', 'd', 'e', 'f'] as const) {
+          expect(rebuilt[key]).toBeCloseTo(matrix[key])
+        }
+      })
+
+      it('applies the axis scales before rotating the coordinates', () => {
+        const parsed = Dom.parseTransformString('matrix(0,3,-2,0,4,5)')
+        const rebuilt = Dom.transformStringToMatrix(parsed.raw)
+        expect(rebuilt.b).toBeCloseTo(3)
+        expect(rebuilt.c).toBeCloseTo(-2)
+      })
+
       it('should parse martix', () => {
         const parsed = Dom.parseTransformString('matrix(1,0,0,1,30,30)')
 
