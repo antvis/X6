@@ -1,3 +1,4 @@
+import * as Angle from './angle'
 import { Line } from './line'
 import { Point, PointOptions, PointLike } from './point'
 import { Rectangle } from './rectangle'
@@ -265,13 +266,19 @@ export class Ellipse extends Geometry implements EllipseLike {
   }
 
   rotate(angle: number, origin?: PointOptions) {
-    const rect = Rectangle.fromEllipse(this)
-    rect.rotate(angle, origin)
-    const ellipse = Ellipse.fromRect(rect)
-    this.a = ellipse.a
-    this.b = ellipse.b
-    this.x = ellipse.x
-    this.y = ellipse.y
+    const rad = Angle.toRad(angle)
+    const cos = Math.cos(rad)
+    const sin = Math.sin(rad)
+    if (origin) {
+      const center = Point.rotateEx(this.getCenter(), cos, sin, origin)
+      this.x = center.x
+      this.y = center.y
+    }
+
+    // Project the two rotated semi-axes onto each coordinate axis.
+    const { a, b } = this
+    this.a = Math.hypot(a * cos, b * sin)
+    this.b = Math.hypot(a * sin, b * cos)
     return this
   }
 

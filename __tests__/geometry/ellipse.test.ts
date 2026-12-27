@@ -233,6 +233,22 @@ describe('ellipse', () => {
   })
 
   describe('#rotate', () => {
+    it('keeps the radius of a circle at an oblique angle', () => {
+      const circle = new Ellipse(5, -3, 10, 10)
+      expect(circle.rotate(45)).toBe(circle)
+      expect(circle.a).toBeCloseTo(10)
+      expect(circle.b).toBeCloseTo(10)
+      expect(circle.getCenter()).toEqual(new Point(5, -3))
+    })
+
+    it('uses the rotated curve extents and preserves the pivot convention', () => {
+      const ellipse = new Ellipse(5, 3, 4, 2).rotate(30, new Point(1, 3))
+      expect(ellipse.x).toBeCloseTo(1 + 2 * Math.sqrt(3))
+      expect(ellipse.y).toBeCloseTo(5)
+      expect(ellipse.a).toBeCloseTo(Math.sqrt(13))
+      expect(ellipse.b).toBeCloseTo(Math.sqrt(7))
+    })
+
     it('should rotate the ellipse', () => {
       const ellipse = new Ellipse(0, 0, 3, 4).rotate(90)
       expect(ellipse.x).toEqual(0)
