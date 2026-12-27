@@ -498,7 +498,8 @@ export class Point extends Geometry implements PointLike {
    * in `ref` point.
    */
   reflection(ref: PointOptions) {
-    return Point.create(ref).move(this, this.distance(ref))
+    const center = Point.create(ref)
+    return center.translate(center.x - this.x, center.y - this.y)
   }
 
   /**
