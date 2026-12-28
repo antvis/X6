@@ -975,6 +975,8 @@ export class NodeView<
     })
 
     if (this.validateMagnet(this, magnet, e)) {
+      this.notifyPortEvent('node:port:mousedown', e, { x, y })
+
       // @ts-expect-error
       if (graph.options.magnetThreshold <= 0) {
         this.startConnectting(e, magnet, x, y)
