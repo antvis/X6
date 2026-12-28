@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { Path, normalizePathData } from '../../../src/geometry/path'
+import { describe, expect, it } from 'vitest'
+import { normalizePathData, Path } from '../../../src/geometry/path'
 
 describe('Path', () => {
   describe('#normalizePathData', () => {
@@ -65,6 +65,25 @@ describe('Path', () => {
           normalizePathData(path[0])
         }
       })
+    })
+
+    it('omits arcs whose endpoint is the current point', () => {
+      expect(normalizePathData('M 5 7 A 10 20 45 1 0 5 7')).toBe('M 5 7')
+      expect(normalizePathData('M 5 7 a 10 20 45 1 0 0 0 l 3 4')).toBe(
+        'M 5 7 L 8 11',
+      )
+      expect(Path.parse('M 5 7 A 10 20 45 1 0 5 7 L 8 11').length()).toBe(5)
+    })
+
+    it('does not reflect a control point across an omitted arc', () => {
+      expect(
+        normalizePathData(
+          'M 0 0 C 10 15 18 14 20 20 A 3 3 0 0 1 20 20 S 30 14 40 20',
+        ),
+      ).toBe('M 0 0 C 10 15 18 14 20 20 C 20 20 30 14 40 20')
+      expect(
+        normalizePathData('M 0 0 Q 10 20 20 0 a 5 5 0 0 1 0 0 T 40 0'),
+      ).toBe(normalizePathData('M 0 0 Q 10 20 20 0 Q 20 0 40 0'))
     })
 
     it('should keep every curve of an arc larger than 120 degrees', () => {
