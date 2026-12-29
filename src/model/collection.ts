@@ -173,9 +173,12 @@ export class Collection extends Basecoat<CollectionEventArgs> {
   reset(cells: Cell | Cell[], options: CollectionSetOptions = {}) {
     const previous = this.cells.slice()
     if (!options.diff) {
+      const next = new Set(Array.isArray(cells) ? cells : [cells])
       previous.forEach((cell) => {
         this.unreference(cell)
-        cell.remove()
+        if (!next.has(cell)) {
+          cell.remove()
+        }
       })
       this.clean()
     }
