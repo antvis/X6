@@ -90,11 +90,16 @@ export const RouterExample: React.FC = () => {
       edgeView.update()
     }
 
-    obstacle.on('change:position', update)
-
-    graph.addNode(obstacle)
-    graph.addNode(obstacle.clone().translate(200, 100))
-    graph.addNode(obstacle.clone().translate(-200, 150))
+    // clone() does not copy event listeners, so listen on each obstacle
+    const obstacles = [
+      obstacle,
+      obstacle.clone().translate(200, 100),
+      obstacle.clone().translate(-200, 150),
+    ]
+    obstacles.forEach((node) => {
+      node.on('change:position', update)
+      graph.addNode(node)
+    })
 
     return () => {
       graph.dispose()
@@ -105,11 +110,19 @@ export const RouterExample: React.FC = () => {
   const onRouterChange = (e: any) => {
     const val = e.target.value
     setRouter(val)
+    // Smooth only suits an edge without a router, so fall back to Rounded
+    const fallback = val !== 'none' && connector === 'smooth'
+    if (fallback) {
+      setConnector('rounded')
+    }
     if (edgeRef.current) {
       if (val === 'none') {
         edgeRef.current.removeRouter()
       } else {
         edgeRef.current.setRouter(val)
+      }
+      if (fallback) {
+        edgeRef.current.setConnector('rounded')
       }
     }
   }
