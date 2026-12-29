@@ -1418,9 +1418,11 @@ export class Model extends Basecoat<ModelEventArgs> {
 
   batchUpdate<T>(name: BatchName, execute: () => T, data: KeyValue = {}) {
     this.startBatch(name, data)
-    const result = execute()
-    this.stopBatch(name, data)
-    return result
+    try {
+      return execute()
+    } finally {
+      this.stopBatch(name, data)
+    }
   }
 
   hasActiveBatch(

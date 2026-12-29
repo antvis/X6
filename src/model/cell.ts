@@ -1617,9 +1617,11 @@ export class Cell<
     // So we should temp save model to trigger pairing batch event.
     const model = this.model
     this.startBatch(name, data, model)
-    const result = execute()
-    this.stopBatch(name, data, model)
-    return result
+    try {
+      return execute()
+    } finally {
+      this.stopBatch(name, data, model)
+    }
   }
 
   // #endregion

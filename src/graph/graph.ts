@@ -576,9 +576,11 @@ export class Graph extends Basecoat<EventArgs> {
     const execute = typeof arg1 === 'string' ? (arg2 as () => T) : arg1
     const data = typeof arg2 === 'function' ? arg3 : arg2
     this.startBatch(name, data)
-    const result = execute()
-    this.stopBatch(name, data)
-    return result
+    try {
+      return execute()
+    } finally {
+      this.stopBatch(name, data)
+    }
   }
 
   updateCellId(cell: Cell, newId: string) {
