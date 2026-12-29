@@ -689,6 +689,72 @@ describe('Selection plugin', () => {
       expect(currentBox).toEqual(initialBox)
     })
 
+    it('should leave immovable nodes in place when dragging a selection box', () => {
+      replaceSelection({
+        multiple: true,
+        following: true,
+        showNodeSelectionBox: true,
+      })
+      graph.options.interacting = (view) => ({
+        nodeMovable: view.cell.id !== 'fixed',
+      })
+
+      const fixed = graph.addNode({
+        id: 'fixed',
+        x: 20,
+        y: 30,
+        width: 100,
+        height: 40,
+      })
+      const movable = graph.addNode({
+        id: 'movable',
+        x: 150,
+        y: 30,
+        width: 100,
+        height: 40,
+      })
+      selection.select([fixed, movable])
+
+      getSelectionBox(movable.id).dispatchEvent(
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          clientX: 160,
+          clientY: 40,
+        }),
+      )
+      document.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          clientX: 180,
+          clientY: 50,
+        }),
+      )
+      document.dispatchEvent(
+        new MouseEvent('mouseup', { bubbles: true, clientX: 180, clientY: 50 }),
+      )
+
+      expect(fixed.position()).toEqual({ x: 20, y: 30 })
+      expect(movable.position()).toEqual({ x: 170, y: 40 })
+    })
+
+    it('should respect nodeMovable when dragging a selected node without a box', () => {
+      replaceSelection({ multiple: true, following: true })
+      graph.options.interacting = {
+        nodeMovable: (view) => view.cell.id !== 'fixed',
+      }
+
+      const fixed = graph.addNode({ id: 'fixed', x: 20, y: 30 })
+      const movable = graph.addNode({ id: 'movable', x: 150, y: 30 })
+      const follower = graph.addNode({ id: 'follower', x: 280, y: 30 })
+      selection.select([fixed, movable, follower])
+
+      movable.translate(20, 10, { ui: true, translateBy: movable.id })
+
+      expect(fixed.position()).toEqual({ x: 20, y: 30 })
+      expect(movable.position()).toEqual({ x: 170, y: 40 })
+      expect(follower.position()).toEqual({ x: 300, y: 40 })
+    })
+
     it('should update edge selection box geometry during dragging', () => {
       replaceSelection({
         multiple: true,
