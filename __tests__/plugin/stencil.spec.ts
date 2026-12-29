@@ -9,6 +9,29 @@ import { createTestGraph } from '../utils/graph-helpers'
 import { sleep } from '../utils/sleep'
 
 describe('plugin/stencil', () => {
+  it('keeps reused nodes intact when reloading a stencil', () => {
+    const { graph, cleanup } = createTestGraph()
+    const stencil = new Stencil({ target: graph })
+    const retained = graph.createNode({ shape: 'rect', data: { label: 'A' } })
+    const previous = graph.createNode({ id: 'b', shape: 'rect' })
+    const replacement = graph.createNode({ id: 'b', shape: 'circle' })
+    const onChange = vi.fn()
+    retained.on('change:data', onChange)
+
+    stencil.load([retained, previous])
+    stencil.load([retained, replacement])
+
+    expect(retained.shape).toBe('rect')
+    expect(retained.getData()).toEqual({ label: 'A' })
+    retained.setData({ label: 'updated' })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(previous.disposed).toBe(true)
+    expect(replacement.shape).toBe('circle')
+
+    stencil.dispose()
+    cleanup()
+  })
+
   it('default options', () => {
     const { graph, cleanup } = createTestGraph()
 
