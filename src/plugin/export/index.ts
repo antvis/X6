@@ -98,32 +98,44 @@ export class Export extends Basecoat<ExportEventArgs> implements GraphPlugin {
     // 4) Apply the diff to cloned SVG nodes via inline `style`.
 
     if (options.copyStyles) {
-      const document = rawSVG.ownerDocument!
+      const document = rawSVG.ownerDocument
+      const view = document.defaultView ?? window
       const raws = Array.from(rawSVG.querySelectorAll('*'))
       const clones = Array.from(clonedSVG.querySelectorAll('*'))
+      const defaultComputedStyles: KeyValue<string>[] = []
 
-      const isolatedDoc =
-        document.implementation.createHTMLDocument('x6-export-defaults')
-      const isolatedSVG = isolatedDoc.importNode(rawSVG, true) as SVGSVGElement
-      isolatedDoc.body.appendChild(isolatedSVG)
-      const isolatedRaws = Array.from(isolatedSVG.querySelectorAll('*'))
-
-      const defaultComputedStyles: KeyValue<KeyValue<string>> = {}
-      isolatedRaws.forEach((elem, index) => {
-        const computedStyle = window.getComputedStyle(elem, null)
-        const defaultComputedStyle: KeyValue<string> = {}
-        // Use the style declaration list for reliable property names.
-        for (let i = 0; i < computedStyle.length; i += 1) {
-          const prop = computedStyle[i]
-          const val = computedStyle.getPropertyValue(prop)
-          defaultComputedStyle[prop] = val
+      // A detached document has no view. Its styles can be empty or resolved
+      // against the page's stylesheets, depending on the browser.
+      if (document.body) {
+        const frame = document.createElement('iframe')
+        frame.setAttribute('sandbox', 'allow-same-origin')
+        frame.style.cssText =
+          'position:fixed;width:0;height:0;border:0;visibility:hidden'
+        document.body.appendChild(frame)
+        try {
+          const isolatedDoc = frame.contentDocument
+          const isolatedView = frame.contentWindow
+          if (isolatedDoc?.body && isolatedView) {
+            const isolatedSVG = isolatedDoc.importNode(rawSVG, true)
+            isolatedDoc.body.appendChild(isolatedSVG)
+            isolatedSVG.querySelectorAll('*').forEach((elem) => {
+              const computedStyle = isolatedView.getComputedStyle(elem)
+              const defaults: KeyValue<string> = {}
+              for (let i = 0; i < computedStyle.length; i += 1) {
+                const prop = computedStyle[i]
+                defaults[prop] = computedStyle.getPropertyValue(prop)
+              }
+              defaultComputedStyles.push(defaults)
+            })
+          }
+        } finally {
+          frame.remove()
         }
-        defaultComputedStyles[index] = defaultComputedStyle
-      })
+      }
 
       const customStyles: KeyValue<KeyValue<string>> = {}
       raws.forEach((elem, index) => {
-        const computedStyle = window.getComputedStyle(elem, null)
+        const computedStyle = view.getComputedStyle(elem)
         const defaultComputedStyle = defaultComputedStyles[index] || {}
         const customStyle: KeyValue<string> = {}
 
