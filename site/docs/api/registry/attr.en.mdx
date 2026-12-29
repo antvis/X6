@@ -419,6 +419,14 @@ rect.attr('body/filter', {
 
 When the provided `stroke` attribute value is an object, it indicates using a gradient fill; otherwise, it uses a string color fill. The usage is the same as the [fill](#fill) attribute.
 
+By default, a linear gradient follows the edge from source to target. Set `x1`, `y1`, `x2`, or `y2` in `stroke.attrs` to override individual coordinates. In the default `userSpaceOnUse` coordinate system, omitted coordinates still follow the endpoints.
+
+With `gradientUnits: 'objectBoundingBox'`, SVG supplies the defaults for omitted coordinates. Use `userSpaceOnUse` for horizontal or vertical lines because their bounding boxes have zero height or width.
+
+The second edge has a stroke width of 24 and is centered at `y = 72`. A vertical gradient from `y = 60` to `y = 84` shades the stroke from top to bottom.
+
+<Demo src="demos/api/attrs/edge-gradient/index.tsx" />
+
 ### style
 
 Applies inline CSS styles to the specified element using jQuery's [`css()`](https://api.jquery.com/css) method.

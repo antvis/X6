@@ -419,6 +419,14 @@ rect.attr('body/filter', {
 
 当提供的 `stroke` 属性值为对象时，表示使用渐变色填充，否则使用字符串颜色填充。使用方式与 [fill](#fill) 属性一样。
 
+边的线性渐变默认从起点指向终点。可以在 `stroke.attrs` 中单独指定 `x1`、`y1`、`x2` 或 `y2`。在默认的 `userSpaceOnUse` 坐标系中，未指定的坐标仍会跟随边的端点变化。
+
+设置 `gradientUnits: 'objectBoundingBox'` 后，未指定的坐标使用 SVG 的默认值。水平线或垂直线的包围盒高度或宽度为零，因此应使用 `userSpaceOnUse`。
+
+下方示例中，第二条边的中心线位于 `y = 72`，线宽为 24。将渐变方向设为从 `y = 60` 到 `y = 84`，颜色就会沿线宽从上到下变化。
+
+<Demo src="demos/api/attrs/edge-gradient/index.tsx" />
+
 ### style
 
 使用 jQuery 的 [`css()`](https://api.jquery.com/css) 方法为指定的元素应用行内 CSS 样式。

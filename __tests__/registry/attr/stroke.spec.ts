@@ -60,4 +60,44 @@ describe('Stroke attribute', () => {
       },
     })
   })
+
+  it('should allow a gradient across the width of an edge', () => {
+    const attrs = { x1: 0, y1: 10, x2: 0, y2: 30 }
+    const view = { ...mockEdgeView, targetPoint: { x: 80, y: 20 } }
+
+    stroke.set({ type: 'linearGradient', attrs }, { view })
+
+    expect(mockGraph.defineGradient).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attrs: { ...attrs, gradientUnits: 'userSpaceOnUse' },
+      }),
+    )
+  })
+
+  it('should use edge endpoints for omitted gradient coordinates', () => {
+    const attrs = { x1: '25%', y2: 0 }
+    stroke.set({ type: 'linearGradient', attrs }, { view: mockEdgeView })
+
+    expect(mockGraph.defineGradient).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attrs: {
+          x1: '25%',
+          y1: 20,
+          x2: 30,
+          y2: 0,
+          gradientUnits: 'userSpaceOnUse',
+        },
+      }),
+    )
+    expect(attrs).toEqual({ x1: '25%', y2: 0 })
+  })
+
+  it('should not mix edge coordinates into an objectBoundingBox gradient', () => {
+    const attrs = { gradientUnits: 'objectBoundingBox', x2: '0%', y2: '100%' }
+    stroke.set({ type: 'linearGradient', attrs }, { view: mockEdgeView })
+
+    expect(mockGraph.defineGradient).toHaveBeenCalledWith(
+      expect.objectContaining({ attrs }),
+    )
+  })
 })
