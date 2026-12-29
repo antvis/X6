@@ -175,16 +175,15 @@ function parse(pathData: string) {
   const spaces =
     '\x09\x0a\x0b\x0c\x0d\x20\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\u2028\u2029'
 
-  // https://regexper.com/#%28%5Ba-z%5D%29%5B%5Cs%2C%5D*%28%28-%3F%5Cd*%5C.%3F%5C%5Cd*%28%3F%3Ae%5B%5C-%2B%5D%3F%5Cd%2B%29%3F%5B%5Cs%5D*%2C%3F%5B%5Cs%5D*%29%2B%29
+  // SVG path coordinates may begin with either sign, including without a separator.
   const segmentReg = new RegExp(
-    `([a-z])[${spaces},]*((-?\\d*\\.?\\d*(?:e[\\-+]?\\d+)?[${spaces}]*,?[${spaces}]*)+)`, // eslint-disable-line
+    `([a-z])[${spaces},]*(([+-]?(?:\\d*\\.\\d+|\\d+\\.?)(?:e[\\-+]?\\d+)?[${spaces}]*,?[${spaces}]*)*)`, // eslint-disable-line
     'ig',
   )
 
-  // https://regexper.com/#%28-%3F%5Cd*%5C.%3F%5Cd*%28%3F%3Ae%5B%5C-%2B%5D%3F%5Cd%2B%29%3F%29%5B%5Cs%5D*%2C%3F%5B%5Cs%5D*
   const commandParamReg = new RegExp(
     // eslint-disable-next-line
-    `(-?\\d*\\.?\\d*(?:e[\\-+]?\\d+)?)[${spaces}]*,?[${spaces}]*`,
+    `([+-]?(?:\\d*\\.\\d+|\\d+\\.?)(?:e[\\-+]?\\d+)?)[${spaces}]*,?[${spaces}]*`,
     'ig',
   )
 

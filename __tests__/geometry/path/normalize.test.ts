@@ -67,6 +67,14 @@ describe('Path', () => {
       })
     })
 
+    it('should accept explicit plus signs in SVG coordinates', () => {
+      expect(normalizePathData('M +10 +20 L +30 +40')).toBe('M 10 20 L 30 40')
+      expect(normalizePathData('M10+20l+3e+1-.5')).toBe('M 10 20 L 40 19.5')
+      expect(normalizePathData('M30 15 A15 15 0 0 0 +15 +30')).toBe(
+        'M 30 15 C 21.72 15 15 21.72 15 30',
+      )
+    })
+
     it('should keep every curve of an arc larger than 120 degrees', () => {
       // a half circle from (0, 0) to (20, 0) is split into two curves
       expect(normalizePathData('M 0 0 A 10 10 0 0 1 20 0')).toEqual(
