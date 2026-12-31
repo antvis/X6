@@ -1,4 +1,4 @@
-import { Dom, FunctionExt, NumberExt } from '../../common'
+import { Dom, FunctionExt, NumberExt, StringExt } from '../../common'
 import { Path, Point, Polyline, type Rectangle } from '../../geometry'
 import type {
   AttrDefinition,
@@ -197,7 +197,7 @@ function shapeWrapper(
   const cacheName = 'x6-shape'
   const resetOffset = options && options.resetOffset
 
-  return (value, { elem, refBBox }) => {
+  return (value, { elem, refBBox, attrs = {} }) => {
     let cache = Dom.data(elem, cacheName)
     if (!cache || cache.value !== value) {
       // only recalculate if value has changed
@@ -227,6 +227,23 @@ function shapeWrapper(
     if (resetOffset) {
       shape.translate(-shapeOrigin.x, -shapeOrigin.y)
     }
+
+    // Explicit refX/refY (and their variants) already position the element
+    // relative to the reference, so only supply the origin on other axes.
+    const positions = Object.keys(attrs)
+      .filter((name) => attrs[name] != null)
+      .map((name) => StringExt.camelCase(name))
+    const x = positions.some((name) =>
+      ['refX', 'refX2', 'refDx'].includes(name),
+    )
+      ? 0
+      : refOrigin.x
+    const y = positions.some((name) =>
+      ['refY', 'refY2', 'refDy'].includes(name),
+    )
+      ? 0
+      : refOrigin.y
+    shape.translate(x, y)
 
     return shape
   }
