@@ -52,6 +52,7 @@ graph.use(
 | pageVisible        | boolean             | `false`  |          | Whether to enable pagination                                                                                                                                                          |
 | pageBreak          | boolean             | `false`  |          | Whether to show page breaks                                                                                                                                                          |
 | autoResize         | boolean             | `true`   |          | Whether to automatically expand/shrink the canvas. When enabled, moving nodes/edges will automatically calculate the required canvas size, expanding it according to `pageWidth` and `pageHeight` when exceeding the current size, and shrinking it otherwise. |
+| autoResizeOptions  | `object \| function` | -        |          | Options passed to `graph.fitToContent()` during automatic resizing, or a function that takes the scroller instance and returns these options. |
 | minVisibleWidth    | number              | -        |          | Effective when `padding` is empty, sets the minimum visible width of the canvas during scrolling                                                                                     |
 | minVisibleHeight   | number              | -        |          | Effective when `padding` is empty, sets the minimum visible height of the canvas during scrolling                                                                                    |
 | padding            | `number \| Padding` | -        |          | Sets the padding around the canvas. Defaults to being automatically calculated based on `minVisibleWidth` and `minVisibleHeight`, ensuring that at least `minVisibleWidth` and `minVisibleHeight` of the canvas is visible during scrolling. |
@@ -75,6 +76,24 @@ Supports the following forms:
 - `alt|ctrl` means pressing either `alt` or `ctrl`.
 - `alt&ctrl` means pressing both `alt` and `ctrl` simultaneously.
 - `alt|ctrl&shift` means pressing both `alt` and `shift` simultaneously or both `ctrl` and `shift` simultaneously.
+
+### Include ports and labels in page sizing
+
+By default, `autoResize` uses the geometry of nodes and edges in the model. If only a port or label crosses a page boundary, the canvas stays the same size. `pageBreak` only controls whether page separators are visible.
+
+To include ports, node labels, and edge labels, set `useCellGeometry` to `false`. Scroller then measures the rendered SVG content.
+
+```ts
+graph.use(
+  new Scroller({
+    pageVisible: true,
+    pageBreak: true,
+    pageWidth: 400,
+    pageHeight: 300,
+    autoResizeOptions: { useCellGeometry: false },
+  }),
+)
+```
 
 ## API
 

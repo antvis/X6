@@ -52,6 +52,7 @@ graph.use(
 | pageVisible      | boolean             | `false` |      | 是否分页                                                                                                                                                                               |
 | pageBreak        | boolean             | `false` |      | 是否显示分页符                                                                                                                                                                         |
 | autoResize       | boolean             | `true`  |      | 是否自动扩充/缩小画布。开启后，移动节点/边时将自动计算需要的画布大小，当超出当前画布大小时，按照 `pageWidth` 和 `pageHeight` 自动扩充画布。反之，则自动缩小画布                              |
+| autoResizeOptions | `object \| function` | -       |      | 自动调整画布大小时传给 `graph.fitToContent()` 的选项，也可以是接收 Scroller 实例并返回选项的函数。 |
 | minVisibleWidth  | number              | -       |      | 当 `padding` 为空时有效，设置画布滚动时画布的最小可见宽度                                                                                                                               |
 | minVisibleHeight | number              | -       |      | 当 `padding` 为空时有效，设置画布滚动时画布的最小可见高度                                                                                                                               |
 | padding          | `number \| Padding` | -       |      | 设置画布四周的 padding 边距。默认根据 `minVisibleWidth` 和 `minVisibleHeight` 自动计算得到，保证画布滚动时，在宽度和高度方向至少有 `minVisibleWidth` 和 `minVisibleHeight` 大小的画布可见 |
@@ -75,6 +76,24 @@ type ModifierKey = string | ('alt' | 'ctrl' | 'meta' | 'shift' | 'space')[] | nu
 - `alt|ctrl` 表示按下 `alt` 或 `ctrl`。
 - `alt&ctrl` 表示同时按下 `alt` 和 `ctrl`。
 - `alt|ctrl&shift` 表示同时按下 `alt` 和 `shift` 或者同时按下 `ctrl` 和 `shift`。
+
+### 将连接桩和标签计入分页范围
+
+默认情况下，`autoResize` 根据模型中节点和边的几何范围计算画布大小。如果节点仍在页内，只有连接桩或标签超出页边界，画布就不会自动扩展。`pageBreak` 只控制分页符的显示。
+
+要将连接桩、节点标签和边标签计入分页范围，可以将 `useCellGeometry` 设为 `false`，让 Scroller 测量已渲染的 SVG 内容。
+
+```ts
+graph.use(
+  new Scroller({
+    pageVisible: true,
+    pageBreak: true,
+    pageWidth: 400,
+    pageHeight: 300,
+    autoResizeOptions: { useCellGeometry: false },
+  }),
+)
+```
 
 ## API
 
